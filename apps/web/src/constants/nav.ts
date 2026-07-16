@@ -10,6 +10,9 @@ import {
   Building2,
   UserSquare2,
   Wallet,
+  ClipboardList,
+  Layers,
+  Library,
 } from 'lucide-react';
 import { PATHS } from '@/routes/paths';
 import { PERMISSIONS } from './roles';
@@ -44,17 +47,60 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: 'People',
     items: [
-      { label: 'Students', to: '/students', icon: GraduationCap, comingSoon: true },
-      { label: 'Teachers', to: '/teachers', icon: UserSquare2, comingSoon: true },
-      { label: 'Parents', to: '/parents', icon: Users, comingSoon: true },
+      {
+        label: 'Students',
+        to: PATHS.students,
+        icon: GraduationCap,
+        permission: PERMISSIONS.studentRead,
+      },
+      {
+        label: 'Teachers',
+        to: PATHS.teachers,
+        icon: UserSquare2,
+        permission: PERMISSIONS.teacherRead,
+      },
+      {
+        label: 'Parents',
+        to: PATHS.parents,
+        icon: Users,
+        permission: PERMISSIONS.parentRead,
+      },
+      {
+        label: 'Admissions',
+        to: PATHS.admissions,
+        icon: ClipboardList,
+        permission: PERMISSIONS.admissionRead,
+      },
     ],
   },
   {
     title: 'Academics',
     items: [
-      { label: 'Courses', to: '/courses', icon: BookOpen, comingSoon: true },
+      {
+        label: 'Departments',
+        to: PATHS.departments,
+        icon: Building2,
+        permission: PERMISSIONS.departmentRead,
+      },
+      {
+        label: 'Programs',
+        to: PATHS.programs,
+        icon: Layers,
+        permission: PERMISSIONS.programRead,
+      },
+      {
+        label: 'Subjects',
+        to: PATHS.subjects,
+        icon: Library,
+        permission: PERMISSIONS.subjectRead,
+      },
+      {
+        label: 'Courses',
+        to: PATHS.courses,
+        icon: BookOpen,
+        permission: PERMISSIONS.courseRead,
+      },
       { label: 'Attendance', to: '/attendance', icon: CalendarCheck, comingSoon: true },
-      { label: 'Departments', to: '/departments', icon: Building2, comingSoon: true },
       { label: 'Fees', to: '/fees', icon: Wallet, comingSoon: true },
     ],
   },

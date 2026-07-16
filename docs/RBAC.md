@@ -29,6 +29,33 @@ Seeded now (module permissions added in their phases):
 
 Full catalog (~40 resources × CRUD) grows each phase; the seeder is idempotent and additive.
 
+## Phase 2 permission catalog (Academics)
+
+Added by the Phase 2 seeder (each resource gets `read`, `create`, `update`, `delete`):
+
+| Resource | Actions |
+|---|---|
+| `student` | `read`, `create`, `update`, `delete` |
+| `teacher` | `read`, `create`, `update`, `delete` |
+| `parent` | `read`, `create`, `update`, `delete` |
+| `admission` | `read`, `create`, `update`, `delete` |
+| `department` | `read`, `create`, `update`, `delete` |
+| `program` | `read`, `create`, `update`, `delete` |
+| `course` | `read`, `create`, `update`, `delete` |
+| `subject` | `read`, `create`, `update`, `delete` |
+
+Admission pipeline transitions (`/review`, `/approve`, `/reject`, `/cancel`, `/enroll`) are all
+gated by `admission:update`.
+
+### Phase 2 role grants (additive to Phase 1)
+
+| Role | Added grants |
+|---|---|
+| `principal`, `vice_principal` | read on all 8 academics resources |
+| `admin` | full CRUD on all 8 academics resources |
+| `teacher` | `student:read`, `course:read`, `subject:read`, `department:read`, `program:read` |
+| `receptionist` | `admission:read/create/update`, `student:read`, `parent:read/create` |
+
 ## Roles (14) — seeded as system roles
 
 | name | label | Phase 1 permissions |

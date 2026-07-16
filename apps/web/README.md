@@ -92,6 +92,14 @@ src/
   (role multi-select), reset password, activate/deactivate, delete, detail drawer.
 - **Roles** — role cards with permission/user counts, editor with a
   resource-grouped permission picker.
+- **Academics (Phase 2)** — Students, Teachers, Parents, Admissions, Departments,
+  Programs, Subjects, Courses. Each is a server-paginated/sorted/searchable DataTable
+  with a create/edit dialog (RHF + Zod), permission-gated row actions, and filters.
+  Students/Teachers have detail drawers; **Admissions** drives the application pipeline
+  (review → approve/reject → enroll, plus cancel) with an enroll dialog that creates a
+  Student. Shared CRUD/query/form helpers live in `src/modules/academics/`.
 - **403 / 404** — on-brand error pages.
+
+Testing: Vitest + React Testing Library (`npm run test`).
 
 Demo widgets are clearly labelled **Demo**; all user/role data is live from the API.

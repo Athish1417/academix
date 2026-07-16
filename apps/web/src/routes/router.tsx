@@ -22,6 +22,76 @@ function lazyPage(
   );
 }
 
+/** A permission-gated page mounted inside the dashboard shell. */
+function protectedPage(
+  permission: string,
+  path: string,
+  loader: () => Promise<Record<string, ComponentType>>,
+  name: string,
+) {
+  return {
+    element: <ProtectedRoute permission={permission} />,
+    children: [
+      {
+        element: <DashboardLayout />,
+        children: [{ path, element: lazyPage(loader, name) }],
+      },
+    ],
+  };
+}
+
+/** Phase 2 — Academics pages (read-permission gated). */
+const academicsRoutes = [
+  protectedPage(
+    PERMISSIONS.studentRead,
+    PATHS.students,
+    () => import('@/modules/students/StudentsListPage'),
+    'StudentsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.teacherRead,
+    PATHS.teachers,
+    () => import('@/modules/teachers/TeachersListPage'),
+    'TeachersListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.parentRead,
+    PATHS.parents,
+    () => import('@/modules/parents/ParentsListPage'),
+    'ParentsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.admissionRead,
+    PATHS.admissions,
+    () => import('@/modules/admissions/AdmissionsListPage'),
+    'AdmissionsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.departmentRead,
+    PATHS.departments,
+    () => import('@/modules/departments/DepartmentsListPage'),
+    'DepartmentsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.programRead,
+    PATHS.programs,
+    () => import('@/modules/programs/ProgramsListPage'),
+    'ProgramsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.courseRead,
+    PATHS.courses,
+    () => import('@/modules/courses/CoursesListPage'),
+    'CoursesListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.subjectRead,
+    PATHS.subjects,
+    () => import('@/modules/subjects/SubjectsListPage'),
+    'SubjectsListPage',
+  ),
+];
+
 export const router = createBrowserRouter([
   {
     element: <PublicOnlyRoute />,
@@ -108,6 +178,7 @@ export const router = createBrowserRouter([
       },
     ],
   },
+  ...academicsRoutes,
   {
     path: PATHS.forbidden,
     element: lazyPage(() => import('@/pages/Forbidden'), 'Forbidden'),

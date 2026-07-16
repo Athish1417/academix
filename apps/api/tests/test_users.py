@@ -130,7 +130,11 @@ async def test_low_priv_can_access_me(
 ) -> None:
     resp = await client.get("/api/v1/auth/me", headers=low_priv_headers)
     assert resp.status_code == 200
-    assert resp.json()["data"]["permissions"] == ["dashboard:read"]
+    perms = resp.json()["data"]["permissions"]
+    # Teacher role (Phase 2): dashboard + read-only academics, but no user admin.
+    assert "dashboard:read" in perms
+    assert "student:read" in perms
+    assert "user:read" not in perms
 
 
 @pytest.mark.asyncio

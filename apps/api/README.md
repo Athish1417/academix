@@ -125,6 +125,24 @@ Error codes: `VALIDATION_ERROR` (422), `UNAUTHORIZED` (401), `FORBIDDEN` (403),
 | GET  | `/api/v1/permissions` | `role:read` | flat permission catalog |
 | GET  | `/api/v1/meta/enums` | auth | roles + permissions for client bootstrap |
 
+## Endpoints (Phase 2 — Academics)
+
+Each of the 8 resources exposes standard CRUD (`GET` list, `POST`, `GET/{id}`, `PATCH/{id}`,
+`DELETE/{id}`) gated by `<resource>:{read,create,update,delete}`. See
+[`../../docs/API_CONTRACT.md`](../../docs/API_CONTRACT.md) for full request/response shapes.
+
+| Resource | Base path | Notable rules |
+|---|---|---|
+| Departments | `/api/v1/departments` | delete 409 if it has subjects/programs/teachers |
+| Programs | `/api/v1/programs` | delete 409 if it has courses; `level` enum |
+| Subjects | `/api/v1/subjects` | delete 409 if used by courses |
+| Courses | `/api/v1/courses` | FK program+subject; `teacher_ids` M2M |
+| Teachers | `/api/v1/teachers` | unique `employee_code`; `status` enum |
+| Parents | `/api/v1/parents` | `student_ids` links |
+| Students | `/api/v1/students` | unique `admission_number`; `parent_ids` links |
+| Admissions | `/api/v1/admissions` | + `/review /approve /reject /cancel /enroll` (`admission:update`); enroll creates a Student |
+| Meta | `/api/v1/academics/meta/enums` | enum choices for client dropdowns |
+
 ## RBAC
 
 - Passwords hashed with bcrypt.

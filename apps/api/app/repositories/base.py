@@ -85,6 +85,20 @@ class BaseRepository(Generic[ModelType]):
         rows = (await self.db.execute(stmt)).scalars().unique().all()
         return rows, int(total)
 
+    async def count(
+        self,
+        *,
+        institution_id: Optional[uuid.UUID] = None,
+        filters: Optional[dict[str, Any]] = None,
+        include_deleted: bool = False,
+    ) -> int:
+        """Count rows matching optional equality filters (for dependency guards)."""
+        stmt = self._apply_filters(
+            self._base_select(institution_id, include_deleted), filters
+        )
+        count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
+        return int((await self.db.execute(count_stmt)).scalar_one())
+
     def _apply_filters(self, stmt: Select, filters: Optional[dict[str, Any]]) -> Select:
         if not filters:
             return stmt

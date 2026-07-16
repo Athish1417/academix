@@ -169,3 +169,64 @@ Response 200: `{ "data": [ { "id", "code": "student:read", "resource": "student"
 
 ### GET `/health` — public. `{ "status": "ok", "version": "0.1.0", "db": "ok" }`
 ### GET `/api/v1/meta/enums` — auth. Returns role list, permission catalog for client bootstrapping.
+
+---
+
+# Academix API Contract — Phase 2 (Academics)
+
+All endpoints below share the Phase 1 conventions (envelopes, list params, error codes,
+tenant scoping, Bearer auth). Every list endpoint supports `page`, `page_size`, `sort`,
+`search` plus the filters noted. All resources are soft-deletable (DELETE → 204).
+
+## Departments — `department:{read,create,update,delete}`
+- `GET /departments` — filters: `is_active`. Search: name, code.
+- `POST /departments` — `{ name, code, description?, head_teacher_id? }` → 201. 409 on duplicate code; 422 if `head_teacher_id` unknown.
+- `GET /departments/{id}` · `PATCH /departments/{id}` · `DELETE /departments/{id}` — delete 409 if it still has subjects, programs, or teachers.
+- Object: `{ id, name, code, description, head_teacher_id, head_teacher: TeacherBrief|null, is_active, created_at, updated_at }`.
+
+## Programs — `program:{read,create,update,delete}`
+- `GET /programs` — filters: `level`, `department_id`, `is_active`. Search: name, code.
+- `POST /programs` — `{ name, code, description?, level, duration_years?, department_id? }` → 201. 409 duplicate code.
+- `GET|PATCH|DELETE /programs/{id}` — delete 409 if it still has courses.
+- `level` ∈ `primary|secondary|senior_secondary|undergraduate|postgraduate`.
+
+## Subjects — `subject:{read,create,update,delete}`
+- `GET /subjects` — filters: `department_id`, `is_active`. Search: name, code.
+- `POST /subjects` — `{ name, code, description?, credit_hours?, department_id? }` → 201. 409 duplicate code.
+- `GET|PATCH|DELETE /subjects/{id}` — delete 409 if used by courses.
+
+## Courses — `course:{read,create,update,delete}`
+- `GET /courses` — filters: `program_id`, `subject_id`, `is_active`. Search: name, code.
+- `POST /courses` — `{ name, code, description?, credits?, program_id, subject_id, teacher_ids[] }` → 201. 422 if program/subject/teacher unknown; 409 duplicate code.
+- `GET|PATCH|DELETE /courses/{id}` — PATCH accepts `teacher_ids` to replace the assigned teachers.
+- Object embeds `program: ProgramBrief`, `subject: SubjectBrief`, `teachers: TeacherBrief[]`.
+
+## Teachers — `teacher:{read,create,update,delete}`
+- `GET /teachers` — filters: `department_id`, `status`, `is_active`. Search: first/last name, employee_code, email.
+- `POST /teachers` — `{ employee_code, first_name, last_name, email?, phone?, gender?, date_of_birth?, date_of_joining?, qualification?, designation?, status, address?, department_id?, user_id? }` → 201. 409 duplicate employee_code.
+- `GET|PATCH|DELETE /teachers/{id}`. `status` ∈ `active|on_leave|inactive`. Optional `user_id` links a login account.
+
+## Parents — `parent:{read,create,update,delete}`
+- `GET /parents` — filters: `is_active`. Search: first/last name, email, phone.
+- `POST /parents` — `{ first_name, last_name, email?, phone?, occupation?, address?, user_id?, student_ids[] }` → 201. 422 if a student_id is unknown.
+- `GET|PATCH|DELETE /parents/{id}` — PATCH `student_ids` replaces linked students. Object embeds `students: StudentBrief[]`.
+
+## Students — `student:{read,create,update,delete}`
+- `GET /students` — filters: `program_id`, `enrollment_status`, `is_active`. Search: first/last name, admission_number, email.
+- `POST /students` — `{ admission_number, roll_number?, first_name, last_name, email?, phone?, gender?, date_of_birth?, blood_group?, address?, admission_date?, enrollment_status, program_id?, user_id?, parent_ids[] }` → 201. 409 duplicate admission_number.
+- `GET|PATCH|DELETE /students/{id}`. `enrollment_status` ∈ `enrolled|graduated|withdrawn|suspended`. Object embeds `program: ProgramBrief`, `parents: ParentBrief[]`.
+
+## Admissions — `admission:{read,create,update,delete}` (+ transitions gated by `admission:update`)
+- `GET /admissions` — filters: `status`, `program_id`. Search: first/last name, application_number, email.
+- `POST /admissions` — `{ application_number, first_name, last_name, email?, phone?, gender?, date_of_birth?, parent_name?, parent_phone?, applied_date?, program_id? }` → 201 (status `submitted`). 409 duplicate application_number.
+- `GET|PATCH|DELETE /admissions/{id}` — PATCH blocked (409) once `enrolled|cancelled|rejected`.
+- Pipeline transitions (body `{ notes? }` unless noted), each returns the updated admission:
+  - `POST /admissions/{id}/review` — `submitted` → `under_review`.
+  - `POST /admissions/{id}/approve` — `submitted|under_review` → `approved`.
+  - `POST /admissions/{id}/reject` — `submitted|under_review` → `rejected`.
+  - `POST /admissions/{id}/cancel` — `submitted|under_review|approved` → `cancelled`.
+  - `POST /admissions/{id}/enroll` — `approved` → `enrolled`; body `{ admission_number, roll_number?, program_id?, admission_date?, create_parent }`. **Creates a Student** (and, if `create_parent`, a linked guardian) and sets `student_id`.
+  - Illegal transitions return 409. Object embeds `program: ProgramBrief`, `student: StudentBrief|null`.
+
+## Academics meta
+- `GET /academics/meta/enums` — auth. Returns `{ genders, program_levels, teacher_statuses, enrollment_statuses, parent_relationships, admission_statuses }` for client dropdowns.

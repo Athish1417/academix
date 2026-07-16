@@ -123,3 +123,47 @@ async def low_priv_user(demo_institution_id: uuid.UUID) -> dict:
 async def low_priv_headers(client: AsyncClient, low_priv_user: dict) -> dict:
     tokens = await _login(client, low_priv_user["email"], low_priv_user["password"])
     return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+@pytest_asyncio.fixture
+async def base_academics(client: AsyncClient, auth_headers: dict) -> dict:
+    """Create a department, program, subject and teacher for FK-dependent tests."""
+    suffix = uuid.uuid4().hex[:6]
+
+    async def _create(path: str, payload: dict) -> dict:
+        resp = await client.post(path, headers=auth_headers, json=payload)
+        assert resp.status_code == 201, resp.text
+        return resp.json()["data"]
+
+    dept = await _create(
+        "/api/v1/departments", {"name": "Science", "code": f"SCI{suffix}"}
+    )
+    program = await _create(
+        "/api/v1/programs",
+        {
+            "name": "Grade 10",
+            "code": f"G10{suffix}",
+            "level": "secondary",
+            "department_id": dept["id"],
+        },
+    )
+    subject = await _create(
+        "/api/v1/subjects",
+        {"name": "Mathematics", "code": f"MATH{suffix}", "department_id": dept["id"]},
+    )
+    teacher = await _create(
+        "/api/v1/teachers",
+        {
+            "employee_code": f"EMP{suffix}",
+            "first_name": "John",
+            "last_name": "Teach",
+            "department_id": dept["id"],
+        },
+    )
+    return {
+        "suffix": suffix,
+        "department": dept,
+        "program": program,
+        "subject": subject,
+        "teacher": teacher,
+    }

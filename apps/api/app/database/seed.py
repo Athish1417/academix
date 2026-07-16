@@ -52,6 +52,29 @@ PERMISSION_CATALOG: list[tuple[str, str, str]] = [
 ]
 
 # --------------------------------------------------------------------------- #
+# Phase 2 academics: read/create/update/delete for each resource.
+# --------------------------------------------------------------------------- #
+_ACADEMIC_RESOURCES: list[tuple[str, str]] = [
+    ("student", "Students"),
+    ("teacher", "Teachers"),
+    ("parent", "Parents"),
+    ("admission", "Admissions"),
+    ("department", "Departments"),
+    ("program", "Programs"),
+    ("course", "Courses"),
+    ("subject", "Subjects"),
+]
+_ACTION_VERBS: dict[str, str] = {
+    "read": "View",
+    "create": "Create",
+    "update": "Update",
+    "delete": "Delete",
+}
+for _resource, _plural in _ACADEMIC_RESOURCES:
+    for _action, _verb in _ACTION_VERBS.items():
+        PERMISSION_CATALOG.append((_resource, _action, f"{_verb} {_plural}"))
+
+# --------------------------------------------------------------------------- #
 # 14 system roles: name -> (label, description, [permission codes])
 # super_admin bypasses checks (is_super_admin) so it needs no explicit perms.
 # --------------------------------------------------------------------------- #
@@ -100,6 +123,40 @@ ROLES: dict[str, tuple[str, str, list[str]]] = {
     "hostel_warden": ("Hostel Warden", "Hostel management", ["dashboard:read"]),
     "guest": ("Guest", "Limited guest access", []),
 }
+
+# --------------------------------------------------------------------------- #
+# Grant Phase 2 academics permissions to the relevant roles (additive).
+# --------------------------------------------------------------------------- #
+_ACADEMIC_READ: list[str] = [f"{res}:read" for res, _ in _ACADEMIC_RESOURCES]
+_ACADEMIC_FULL: list[str] = [
+    f"{res}:{action}" for res, _ in _ACADEMIC_RESOURCES for action in _ACTION_VERBS
+]
+
+
+def _grant_role(name: str, codes: list[str]) -> None:
+    label, description, existing = ROLES[name]
+    merged = list(dict.fromkeys([*existing, *codes]))
+    ROLES[name] = (label, description, merged)
+
+
+_grant_role("principal", _ACADEMIC_READ)
+_grant_role("vice_principal", _ACADEMIC_READ)
+_grant_role("admin", _ACADEMIC_FULL)
+_grant_role(
+    "teacher",
+    ["student:read", "course:read", "subject:read", "department:read", "program:read"],
+)
+_grant_role(
+    "receptionist",
+    [
+        "admission:read",
+        "admission:create",
+        "admission:update",
+        "student:read",
+        "parent:read",
+        "parent:create",
+    ],
+)
 
 
 async def _seed_permissions(db: AsyncSession) -> dict[str, Permission]:

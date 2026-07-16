@@ -22,8 +22,8 @@ approved phase at a time; each phase ships FE + BE + models + APIs + validation 
 Pages ~95–110 · APIs ~380–430 · Tables ~90 · Roles 14 · Modules ~40.
 
 ## Phases
-1. **Foundation** — setup, theme, auth, RBAC, layout, sidebar, dashboard shell, DB core, user management. **← current**
-2. Students, Teachers, Parents, Admissions, Departments, Courses, Programs, Subjects, academic structure.
+1. **Foundation** — setup, theme, auth, RBAC, layout, sidebar, dashboard shell, DB core, user management. **✓ done**
+2. **Academics** — Students, Teachers, Parents, Admissions, Departments, Courses, Programs, Subjects, academic structure. **✓ done** (see [`PHASE2.md`](PHASE2.md)) **← current**
 3. Attendance, Timetable, Assignments, Examinations, Results, Certificates.
 4. Library, Fees, Hostel, Transport, Inventory, Payroll, HR, Communication.
 5. Reports, Analytics, Notifications, Website, Parent/Student/Teacher portals.
