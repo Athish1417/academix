@@ -1,0 +1,239 @@
+"""Idempotent database seeder.
+
+Creates (or updates in place, without duplicating):
+  * all tables (dev convenience; use Alembic for real migrations)
+  * the Phase-1 permission catalog
+  * the demo institution "Academix Demo School"
+  * the 14 system roles with their Phase-1 permissions
+  * the seeded super admin (super_admin@academix.dev / Academix@123)
+
+Run:  python -m app.database.seed
+"""
+from __future__ import annotations
+
+import asyncio
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.logging import configure_logging, get_logger
+from app.core.security import hash_password
+from app.database.base import Base
+from app.database.session import AsyncSessionLocal, engine
+from app.models import (  # noqa: F401  (ensure all tables register)
+    ActivityHistory,
+    AuditLog,
+    Institution,
+    Permission,
+    RefreshToken,
+    Role,
+    User,
+)
+
+logger = get_logger("academix.seed")
+
+# --------------------------------------------------------------------------- #
+# Phase 1 permission catalog: (resource, action, label)
+# --------------------------------------------------------------------------- #
+PERMISSION_CATALOG: list[tuple[str, str, str]] = [
+    ("dashboard", "read", "View Dashboard"),
+    ("user", "read", "View Users"),
+    ("user", "create", "Create Users"),
+    ("user", "update", "Update Users"),
+    ("user", "delete", "Delete Users"),
+    ("role", "read", "View Roles"),
+    ("role", "create", "Create Roles"),
+    ("role", "update", "Update Roles"),
+    ("role", "delete", "Delete Roles"),
+    ("setting", "read", "View Settings"),
+    ("setting", "update", "Update Settings"),
+    ("audit", "read", "View Audit Logs"),
+]
+
+# --------------------------------------------------------------------------- #
+# 14 system roles: name -> (label, description, [permission codes])
+# super_admin bypasses checks (is_super_admin) so it needs no explicit perms.
+# --------------------------------------------------------------------------- #
+ROLES: dict[str, tuple[str, str, list[str]]] = {
+    "super_admin": ("Super Admin", "Full system access", []),
+    "principal": (
+        "Principal",
+        "School principal",
+        ["dashboard:read", "user:read", "role:read", "setting:read", "audit:read"],
+    ),
+    "vice_principal": (
+        "Vice Principal",
+        "Assistant principal",
+        ["dashboard:read", "user:read", "role:read"],
+    ),
+    "admin": (
+        "Admin",
+        "Administrative staff",
+        [
+            "dashboard:read",
+            "user:read",
+            "user:create",
+            "user:update",
+            "user:delete",
+            "role:read",
+            "setting:read",
+            "setting:update",
+        ],
+    ),
+    "teacher": ("Teacher", "Teaching staff", ["dashboard:read"]),
+    "student": ("Student", "Enrolled student", ["dashboard:read"]),
+    "parent": ("Parent", "Student guardian", ["dashboard:read"]),
+    "accountant": ("Accountant", "Finance staff", ["dashboard:read"]),
+    "receptionist": (
+        "Receptionist",
+        "Front desk staff",
+        ["dashboard:read", "user:read"],
+    ),
+    "hr": ("HR", "Human resources", ["dashboard:read", "user:read"]),
+    "librarian": ("Librarian", "Library staff", ["dashboard:read"]),
+    "transport_manager": (
+        "Transport Manager",
+        "Transport operations",
+        ["dashboard:read"],
+    ),
+    "hostel_warden": ("Hostel Warden", "Hostel management", ["dashboard:read"]),
+    "guest": ("Guest", "Limited guest access", []),
+}
+
+
+async def _seed_permissions(db: AsyncSession) -> dict[str, Permission]:
+    existing = {
+        p.code: p for p in (await db.execute(select(Permission))).scalars().all()
+    }
+    for resource, action, label in PERMISSION_CATALOG:
+        code = f"{resource}:{action}"
+        perm = existing.get(code)
+        if perm is None:
+            perm = Permission(code=code, resource=resource, action=action, label=label)
+            db.add(perm)
+            existing[code] = perm
+        else:
+            perm.label = label  # keep labels fresh
+    await db.flush()
+    return existing
+
+
+async def _seed_institution(db: AsyncSession) -> Institution:
+    inst = (
+        await db.execute(
+            select(Institution).where(Institution.name == settings.SEED_INSTITUTION_NAME)
+        )
+    ).scalar_one_or_none()
+    if inst is None:
+        inst = Institution(
+            name=settings.SEED_INSTITUTION_NAME,
+            slug="academix-demo",
+            code="DEMO",
+            email="info@academix.dev",
+        )
+        db.add(inst)
+        await db.flush()
+    return inst
+
+
+async def _seed_roles(
+    db: AsyncSession, institution: Institution, perms: dict[str, Permission]
+) -> dict[str, Role]:
+    existing = {
+        r.name: r
+        for r in (
+            await db.execute(
+                select(Role).where(Role.institution_id == institution.id)
+            )
+        )
+        .scalars()
+        .unique()
+        .all()
+    }
+    result: dict[str, Role] = {}
+    for name, (label, description, perm_codes) in ROLES.items():
+        role = existing.get(name)
+        wanted = [perms[c] for c in perm_codes if c in perms]
+        if role is None:
+            role = Role(
+                name=name,
+                label=label,
+                description=description,
+                is_system=True,
+                institution_id=institution.id,
+            )
+            role.permissions = wanted
+            db.add(role)
+        else:
+            role.label = label
+            role.description = description
+            role.is_system = True
+            role.permissions = wanted  # additive/refresh to current catalog
+        result[name] = role
+    await db.flush()
+    return result
+
+
+async def _seed_super_admin(
+    db: AsyncSession, institution: Institution, roles: dict[str, Role]
+) -> User:
+    user = (
+        await db.execute(
+            select(User).where(
+                User.institution_id == institution.id,
+                User.email == settings.SEED_SUPERADMIN_EMAIL,
+            )
+        )
+    ).scalar_one_or_none()
+    if user is None:
+        user = User(
+            email=settings.SEED_SUPERADMIN_EMAIL,
+            full_name="Super Admin",
+            hashed_password=hash_password(settings.SEED_SUPERADMIN_PASSWORD),
+            is_super_admin=True,
+            is_active=True,
+            institution_id=institution.id,
+        )
+        user.roles = [roles["super_admin"]]
+        db.add(user)
+    else:
+        user.is_super_admin = True
+        user.is_active = True
+        if not user.roles:
+            user.roles = [roles["super_admin"]]
+    await db.flush()
+    return user
+
+
+async def create_all_tables() -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+
+async def run_seed(create_tables: bool = True) -> None:
+    if create_tables:
+        await create_all_tables()
+    async with AsyncSessionLocal() as db:
+        perms = await _seed_permissions(db)
+        institution = await _seed_institution(db)
+        roles = await _seed_roles(db, institution, perms)
+        await _seed_super_admin(db, institution, roles)
+        await db.commit()
+    logger.info(
+        "Seed complete: %d permissions, %d roles, institution=%r, super admin=%r",
+        len(PERMISSION_CATALOG),
+        len(ROLES),
+        settings.SEED_INSTITUTION_NAME,
+        settings.SEED_SUPERADMIN_EMAIL,
+    )
+
+
+async def _main() -> None:
+    configure_logging()
+    await run_seed()
+    await engine.dispose()
+
+
+if __name__ == "__main__":
+    asyncio.run(_main())

@@ -1,0 +1,57 @@
+# Academix RBAC — Roles & Permissions
+
+## Model
+
+- **Permission** = `resource:action` (optionally `:scope`). Stored in `permissions` table.
+- **Role** = named bundle of permissions (`roles` + `role_permissions`).
+- **User** has many roles (`user_roles`); effective permissions = union of role permissions.
+- **Super Admin** (`is_super_admin=true`) bypasses permission checks (implicit `*`).
+- **Scopes:** `own` (self/child data), `dept`, `institution`, `global`. Phase 1 enforces
+  `institution` scoping via tenant column; finer scopes land with owning modules.
+
+## Enforcement
+
+- **Backend:** FastAPI dependency `require_permission("user:read")` on each route + tenant scoping.
+- **Frontend:** `usePermissions()` gates routes (guards) and UI affordances (buttons/menu items).
+  UI gating is UX only; the backend is the security boundary.
+
+## Phase 1 permission catalog
+
+Seeded now (module permissions added in their phases):
+
+| Resource | Actions |
+|---|---|
+| `dashboard` | `read` |
+| `user` | `read`, `create`, `update`, `delete` |
+| `role` | `read`, `create`, `update`, `delete` |
+| `setting` | `read`, `update` |
+| `audit` | `read` |
+
+Full catalog (~40 resources × CRUD) grows each phase; the seeder is idempotent and additive.
+
+## Roles (14) — seeded as system roles
+
+| name | label | Phase 1 permissions |
+|---|---|---|
+| `super_admin` | Super Admin | * (implicit bypass) |
+| `principal` | Principal | dashboard:read, user:read, role:read, setting:read, audit:read |
+| `vice_principal` | Vice Principal | dashboard:read, user:read, role:read |
+| `admin` | Admin | dashboard:read, user:* , role:read, setting:read/update |
+| `teacher` | Teacher | dashboard:read |
+| `student` | Student | dashboard:read |
+| `parent` | Parent | dashboard:read |
+| `accountant` | Accountant | dashboard:read |
+| `receptionist` | Receptionist | dashboard:read, user:read |
+| `hr` | HR | dashboard:read, user:read |
+| `librarian` | Librarian | dashboard:read |
+| `transport_manager` | Transport Manager | dashboard:read |
+| `hostel_warden` | Hostel Warden | dashboard:read |
+| `guest` | Guest | (none) |
+
+Roles gain permissions as their modules ship. Assignments are editable in the Roles UI
+(system role `name` is immutable; label/description/permissions are editable).
+
+## Default seeded super admin
+
+`super_admin@academix.dev` / `Academix@123` (dev only — change on first deploy).
+Belongs to the seeded demo institution `Academix Demo School`.

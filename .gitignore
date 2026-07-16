@@ -1,0 +1,35 @@
+# Node
+node_modules/
+dist/
+.turbo/
+*.local
+.vite/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Uploads / runtime
+apps/api/app/uploads/*
+!apps/api/app/uploads/.gitkeep
+*.db
+*.sqlite3
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+# Windows
+desktop.ini

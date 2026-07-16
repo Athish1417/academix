@@ -1,0 +1,103 @@
+/**
+ * Academix DS — token layer.
+ * HSL channels (no hsl() wrapper) so Tailwind can compose `/ <alpha-value>`.
+ * Palette: Indigo/Blue primary · Slate neutrals · Green/Purple/Orange accents · Red error.
+ */
+
+:root {
+  /* Surfaces */
+  --background: 220 33% 98%;
+  --foreground: 222 47% 11%;
+
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+
+  /* Brand — Indigo */
+  --primary: 243 75% 59%;
+  --primary-foreground: 0 0% 100%;
+  --primary-muted: 243 75% 96%;
+
+  /* Neutrals — Slate */
+  --secondary: 220 16% 96%;
+  --secondary-foreground: 222 30% 20%;
+
+  --muted: 220 16% 95%;
+  --muted-foreground: 220 12% 46%;
+
+  --accent: 243 75% 96%;
+  --accent-foreground: 243 60% 40%;
+
+  /* Feedback */
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+
+  --success: 152 60% 40%;
+  --success-foreground: 0 0% 100%;
+
+  --warning: 32 95% 50%;
+  --warning-foreground: 30 60% 12%;
+
+  --info: 217 91% 60%;
+  --info-foreground: 0 0% 100%;
+
+  /* Lines & focus */
+  --border: 220 18% 90%;
+  --input: 220 18% 88%;
+  --ring: 243 75% 59%;
+
+  /* Sidebar */
+  --sidebar: 224 32% 13%;
+  --sidebar-foreground: 220 20% 82%;
+  --sidebar-accent: 243 75% 62%;
+  --sidebar-border: 224 24% 22%;
+
+  --radius: 0.875rem; /* 14px base → sm/md/lg/xl derive to the 12–20 range */
+}
+
+.dark {
+  --background: 224 40% 6%;
+  --foreground: 210 30% 96%;
+
+  --card: 224 32% 9%;
+  --card-foreground: 210 30% 96%;
+
+  --popover: 224 32% 10%;
+  --popover-foreground: 210 30% 96%;
+
+  --primary: 243 80% 68%;
+  --primary-foreground: 224 45% 8%;
+  --primary-muted: 243 40% 18%;
+
+  --secondary: 223 24% 15%;
+  --secondary-foreground: 210 25% 90%;
+
+  --muted: 223 24% 14%;
+  --muted-foreground: 217 15% 62%;
+
+  --accent: 243 45% 20%;
+  --accent-foreground: 243 90% 88%;
+
+  --destructive: 0 72% 58%;
+  --destructive-foreground: 0 0% 100%;
+
+  --success: 152 55% 46%;
+  --success-foreground: 150 40% 8%;
+
+  --warning: 32 95% 56%;
+  --warning-foreground: 30 60% 10%;
+
+  --info: 217 91% 66%;
+  --info-foreground: 220 45% 10%;
+
+  --border: 223 20% 20%;
+  --input: 223 20% 22%;
+  --ring: 243 80% 68%;
+
+  --sidebar: 224 40% 7%;
+  --sidebar-foreground: 217 18% 72%;
+  --sidebar-accent: 243 80% 68%;
+  --sidebar-border: 223 22% 16%;
+}
