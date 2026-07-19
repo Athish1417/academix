@@ -103,6 +103,13 @@ src/
   interactive pages: **Timetable** (per-section weekly grid with conflict-aware slot creation),
   **Attendance** (section+date marking sheet with bulk save and a status summary), and
   **Marks & Reports** (marks-entry grid + report-card viewer with computed grades).
+- **Administration & Finance (Phase 4)** — Fee Categories/Structures/Concessions, **Student Fees**
+  (assignment ledger with record-payment and printable receipts), Payments; Library catalog
+  (Books, Copies, Authors, Publishers, Categories), **Circulation** (issue/return/reservations) and
+  a **Library Dashboard**; Hostel Buildings/Floors/Rooms/Beds and **Allocations** (bed picker);
+  Transport Vehicles/Drivers/Routes/Stops and **Assignments**; Inventory Assets/Categories/Vendors,
+  Allocations, Maintenance and an **Inventory Dashboard**. Hostel/transport charges surface in the
+  unified fee ledger.
 - **403 / 404** — on-brand error pages.
 
 Testing: Vitest + React Testing Library (`npm run test`).

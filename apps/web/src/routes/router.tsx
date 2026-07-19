@@ -157,6 +157,39 @@ const academicsRoutes = [
     () => import('@/modules/marks/MarksPage'),
     'MarksPage',
   ),
+  // Phase 4 — Finance
+  protectedPage(PERMISSIONS.feeCategoryRead, PATHS.feeCategories, () => import('@/modules/fee-categories/FeeCategoriesListPage'), 'FeeCategoriesListPage'),
+  protectedPage(PERMISSIONS.feeStructureRead, PATHS.feeStructures, () => import('@/modules/fee-structures/FeeStructuresListPage'), 'FeeStructuresListPage'),
+  protectedPage(PERMISSIONS.concessionRead, PATHS.concessions, () => import('@/modules/concessions/ConcessionsListPage'), 'ConcessionsListPage'),
+  protectedPage(PERMISSIONS.feeAssignmentRead, PATHS.studentFees, () => import('@/modules/student-fees/StudentFeesPage'), 'StudentFeesPage'),
+  protectedPage(PERMISSIONS.paymentRead, PATHS.payments, () => import('@/modules/payments/PaymentsListPage'), 'PaymentsListPage'),
+  // Phase 4 — Library
+  protectedPage(PERMISSIONS.bookCategoryRead, PATHS.bookCategories, () => import('@/modules/book-categories/BookCategoriesListPage'), 'BookCategoriesListPage'),
+  protectedPage(PERMISSIONS.authorRead, PATHS.authors, () => import('@/modules/authors/AuthorsListPage'), 'AuthorsListPage'),
+  protectedPage(PERMISSIONS.publisherRead, PATHS.publishers, () => import('@/modules/publishers/PublishersListPage'), 'PublishersListPage'),
+  protectedPage(PERMISSIONS.bookRead, PATHS.books, () => import('@/modules/books/BooksListPage'), 'BooksListPage'),
+  protectedPage(PERMISSIONS.bookRead, PATHS.bookCopies, () => import('@/modules/book-copies/BookCopiesListPage'), 'BookCopiesListPage'),
+  protectedPage(PERMISSIONS.bookIssueRead, PATHS.circulation, () => import('@/modules/circulation/CirculationPage'), 'CirculationPage'),
+  protectedPage(PERMISSIONS.bookIssueRead, PATHS.libraryDashboard, () => import('@/modules/library-dashboard/LibraryDashboardPage'), 'LibraryDashboardPage'),
+  // Phase 4 — Hostel
+  protectedPage(PERMISSIONS.hostelBuildingRead, PATHS.hostelBuildings, () => import('@/modules/hostel-buildings/HostelBuildingsListPage'), 'HostelBuildingsListPage'),
+  protectedPage(PERMISSIONS.hostelBuildingRead, PATHS.hostelFloors, () => import('@/modules/hostel-floors/HostelFloorsListPage'), 'HostelFloorsListPage'),
+  protectedPage(PERMISSIONS.hostelRoomRead, PATHS.hostelRooms, () => import('@/modules/hostel-rooms/HostelRoomsListPage'), 'HostelRoomsListPage'),
+  protectedPage(PERMISSIONS.hostelRoomRead, PATHS.hostelBeds, () => import('@/modules/hostel-beds/HostelBedsListPage'), 'HostelBedsListPage'),
+  protectedPage(PERMISSIONS.hostelAllocationRead, PATHS.hostelAllocations, () => import('@/modules/hostel-allocations/HostelAllocationsPage'), 'HostelAllocationsPage'),
+  // Phase 4 — Transport
+  protectedPage(PERMISSIONS.vehicleRead, PATHS.vehicles, () => import('@/modules/vehicles/VehiclesListPage'), 'VehiclesListPage'),
+  protectedPage(PERMISSIONS.driverRead, PATHS.drivers, () => import('@/modules/drivers/DriversListPage'), 'DriversListPage'),
+  protectedPage(PERMISSIONS.routeRead, PATHS.routes, () => import('@/modules/routes/RoutesListPage'), 'RoutesListPage'),
+  protectedPage(PERMISSIONS.routeRead, PATHS.routeStops, () => import('@/modules/route-stops/RouteStopsListPage'), 'RouteStopsListPage'),
+  protectedPage(PERMISSIONS.transportAssignmentRead, PATHS.transportAssignments, () => import('@/modules/transport-assignments/TransportAssignmentsPage'), 'TransportAssignmentsPage'),
+  // Phase 4 — Inventory
+  protectedPage(PERMISSIONS.assetCategoryRead, PATHS.assetCategories, () => import('@/modules/asset-categories/AssetCategoriesListPage'), 'AssetCategoriesListPage'),
+  protectedPage(PERMISSIONS.vendorRead, PATHS.vendors, () => import('@/modules/vendors/VendorsListPage'), 'VendorsListPage'),
+  protectedPage(PERMISSIONS.assetRead, PATHS.assets, () => import('@/modules/assets/AssetsListPage'), 'AssetsListPage'),
+  protectedPage(PERMISSIONS.assetRead, PATHS.assetAllocations, () => import('@/modules/asset-allocations/AssetAllocationsPage'), 'AssetAllocationsPage'),
+  protectedPage(PERMISSIONS.assetMaintenanceRead, PATHS.assetMaintenance, () => import('@/modules/asset-maintenance/AssetMaintenanceListPage'), 'AssetMaintenanceListPage'),
+  protectedPage(PERMISSIONS.assetRead, PATHS.inventoryDashboard, () => import('@/modules/inventory-dashboard/InventoryDashboardPage'), 'InventoryDashboardPage'),
 ];
 
 export const router = createBrowserRouter([

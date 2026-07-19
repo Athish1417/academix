@@ -270,3 +270,53 @@ async def base_operations(
         "exam": exam,
         "schedule": schedule,
     }
+
+
+@pytest_asyncio.fixture
+async def base_finance(
+    client: AsyncClient, auth_headers: dict, base_operations: dict
+) -> dict:
+    """Phase 4 finance scaffolding: fee category, fee structure (1000) + concession (10%)."""
+    suffix = uuid.uuid4().hex[:6]
+
+    async def _create(path: str, payload: dict) -> dict:
+        resp = await client.post(path, headers=auth_headers, json=payload)
+        assert resp.status_code == 201, resp.text
+        return resp.json()["data"]
+
+    category = await _create(
+        "/api/v1/fee-categories",
+        {"name": "Tuition", "code": f"FC{suffix}", "category_type": "tuition"},
+    )
+    structure = await _create(
+        "/api/v1/fee-structures",
+        {
+            "name": "Annual Fee",
+            "code": f"FS{suffix}",
+            "program_id": base_operations["program"]["id"],
+            "academic_year_id": base_operations["year"]["id"],
+            "items": [
+                {
+                    "fee_category_id": category["id"],
+                    "amount": 1000,
+                    "label": "Tuition fee",
+                }
+            ],
+        },
+    )
+    concession = await _create(
+        "/api/v1/concessions",
+        {
+            "name": "Sibling Discount",
+            "code": f"CN{suffix}",
+            "concession_type": "percentage",
+            "value": 10,
+        },
+    )
+    return {
+        **base_operations,
+        "finance_suffix": suffix,
+        "fee_category": category,
+        "fee_structure": structure,
+        "concession": concession,
+    }

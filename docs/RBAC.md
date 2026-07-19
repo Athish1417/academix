@@ -79,6 +79,30 @@ Added by the Phase 3 seeder (each resource gets `read`, `create`, `update`, `del
 | `teacher` | `attendance:read/create/update`, `mark:read/create/update`, `timetable:read`, `exam:read`, `section:read`, `room:read`, `calendar:read` |
 | `receptionist` | `calendar:read`, `timetable:read` |
 
+## Phase 4 permission catalog (Administration & Finance)
+
+Fine-grained — each of the **22 resources** below gets `read`, `create`, `update`, `delete`
+(88 permissions → **160 total**):
+
+| Module | Resources |
+|---|---|
+| Fees | `feecategory`, `feestructure`, `concession`, `feeassignment` (assignments + installments), `payment` (payments + receipts) |
+| Library | `bookcategory`, `author`, `publisher`, `book` (books + copies), `bookissue` (issue/return + reservations) |
+| Hostel | `hostelbuilding` (buildings + floors), `hostelroom` (rooms + beds), `hostelallocation` |
+| Transport | `vehicle`, `driver`, `route` (routes + stops), `transportassignment` |
+| Inventory | `assetcategory`, `vendor`, `asset` (assets + purchases), `assetallocation`, `assetmaintenance` |
+
+### Phase 4 role grants (additive)
+
+| Role | Added grants |
+|---|---|
+| `principal`, `vice_principal` | read on all 22 resources |
+| `admin` | full CRUD on all 22 resources |
+| `accountant` | full on `feecategory`, `feestructure`, `concession`, `feeassignment`, `payment` |
+| `librarian` | full on `bookcategory`, `author`, `publisher`, `book`, `bookissue` |
+| `hostel_warden` | full on the 3 hostel resources + `feeassignment:read`, `payment:read` |
+| `transport_manager` | full on the 4 transport resources + `feeassignment:read`, `payment:read` |
+
 ## Roles (14) — seeded as system roles
 
 | name | label | Phase 1 permissions |

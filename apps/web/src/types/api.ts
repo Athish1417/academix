@@ -1030,3 +1030,1059 @@ export interface MarkListParams extends ListParams {
   exam_schedule_id?: string;
   student_id?: string;
 }
+
+/* =========================================================================
+ * Phase 4 — Administration & Finance
+ * ======================================================================= */
+
+/* ----- Finance enums ----- */
+export type FeeCategoryType =
+  | 'tuition'
+  | 'hostel'
+  | 'transport'
+  | 'exam'
+  | 'other';
+export type ConcessionType = 'percentage' | 'fixed';
+export type FeeAssignmentStatus =
+  | 'pending'
+  | 'partial'
+  | 'paid'
+  | 'overdue'
+  | 'cancelled';
+export type InstallmentStatus = 'unpaid' | 'partial' | 'paid' | 'overdue';
+export type PaymentMethod = 'cash' | 'card' | 'bank' | 'online' | 'cheque';
+export type PaymentStatus = 'completed' | 'pending' | 'refunded';
+export type FeeSourceModule = 'academic' | 'hostel' | 'transport';
+
+/* ----- Library enums ----- */
+export type BookCopyStatus =
+  | 'available'
+  | 'issued'
+  | 'reserved'
+  | 'lost'
+  | 'damaged';
+export type BookIssueStatus = 'issued' | 'returned' | 'overdue';
+export type ReservationStatus =
+  | 'pending'
+  | 'fulfilled'
+  | 'cancelled'
+  | 'expired';
+
+/* ----- Facilities (hostel + transport) enums ----- */
+export type HostelGender = 'boys' | 'girls' | 'co_ed';
+export type BedStatus = 'available' | 'occupied';
+export type HostelAllocationStatus = 'active' | 'vacated';
+export type VehicleStatus = 'active' | 'maintenance' | 'inactive';
+export type DriverStatus = 'active' | 'inactive';
+export type TransportAssignmentStatus = 'active' | 'cancelled';
+
+/* ----- Inventory & assets enums ----- */
+export type AssetStatus =
+  | 'available'
+  | 'issued'
+  | 'damaged'
+  | 'maintenance'
+  | 'disposed';
+export type AssetAllocationStatus = 'issued' | 'returned';
+export type MaintenanceStatus = 'scheduled' | 'in_progress' | 'completed';
+
+/* ----- Enum-collection responses (/…/meta/enums) ----- */
+export interface FinanceEnums {
+  fee_category_types: FeeCategoryType[];
+  concession_types: ConcessionType[];
+  fee_assignment_statuses: FeeAssignmentStatus[];
+  installment_statuses: InstallmentStatus[];
+  payment_methods: PaymentMethod[];
+  payment_statuses: PaymentStatus[];
+}
+export interface LibraryEnums {
+  book_copy_statuses: BookCopyStatus[];
+  book_issue_statuses: BookIssueStatus[];
+  reservation_statuses: ReservationStatus[];
+}
+export interface FacilitiesEnums {
+  hostel_genders: HostelGender[];
+  bed_statuses: BedStatus[];
+  hostel_allocation_statuses: HostelAllocationStatus[];
+  vehicle_statuses: VehicleStatus[];
+  driver_statuses: DriverStatus[];
+  transport_assignment_statuses: TransportAssignmentStatus[];
+}
+export interface InventoryEnums {
+  asset_statuses: AssetStatus[];
+  asset_allocation_statuses: AssetAllocationStatus[];
+  maintenance_statuses: MaintenanceStatus[];
+}
+
+/* ----- Brief embedded references (Phase 4) ----- */
+export interface FeeCategoryBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface FeeStructureBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface ConcessionBrief {
+  id: string;
+  name: string;
+  code: string;
+  concession_type: ConcessionType;
+  value: number;
+}
+export interface BookCategoryBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface AuthorBrief {
+  id: string;
+  name: string;
+}
+export interface PublisherBrief {
+  id: string;
+  name: string;
+}
+export interface BookBrief {
+  id: string;
+  title: string;
+  isbn: string | null;
+}
+export interface BookCopyBrief {
+  id: string;
+  accession_number: string;
+  status: BookCopyStatus;
+}
+export interface HostelBuildingBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface HostelFloorBrief {
+  id: string;
+  name: string;
+  floor_number: number;
+  hostel_building_id: string;
+}
+export interface HostelRoomBrief {
+  id: string;
+  room_number: string;
+}
+export interface HostelBedBrief {
+  id: string;
+  bed_number: string;
+  status: BedStatus;
+}
+export interface VehicleBrief {
+  id: string;
+  registration_number: string;
+}
+export interface DriverBrief {
+  id: string;
+  name: string;
+}
+export interface RouteBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface RouteStopBrief {
+  id: string;
+  name: string;
+  sequence: number;
+}
+export interface AssetCategoryBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface VendorBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface AssetBrief {
+  id: string;
+  name: string;
+  asset_tag: string;
+  status: AssetStatus;
+}
+
+/* =========================================================================
+ * Finance domain
+ * ======================================================================= */
+
+/* ----- Fee Category ----- */
+export interface FeeCategory {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  category_type: FeeCategoryType;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateFeeCategoryRequest {
+  name: string;
+  code: string;
+  description?: string | null;
+  category_type?: FeeCategoryType;
+}
+export type UpdateFeeCategoryRequest = Partial<CreateFeeCategoryRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Fee Structure ----- */
+export interface FeeStructureItem {
+  id: string;
+  fee_category_id: string;
+  fee_category: FeeCategoryBrief | null;
+  label: string | null;
+  amount: number;
+}
+export interface FeeStructureItemInput {
+  fee_category_id: string;
+  amount: number;
+  label?: string | null;
+}
+export interface FeeStructure {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  program_id: string | null;
+  program: ProgramBrief | null;
+  academic_year_id: string | null;
+  academic_year: AcademicYearBrief | null;
+  fine_per_day: number;
+  items: FeeStructureItem[];
+  total: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateFeeStructureRequest {
+  name: string;
+  code: string;
+  description?: string | null;
+  program_id?: string | null;
+  academic_year_id?: string | null;
+  fine_per_day?: number;
+  items?: FeeStructureItemInput[];
+}
+export type UpdateFeeStructureRequest = Partial<CreateFeeStructureRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Concession ----- */
+export interface Concession {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  concession_type: ConcessionType;
+  value: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateConcessionRequest {
+  name: string;
+  code: string;
+  description?: string | null;
+  concession_type?: ConcessionType;
+  value?: number;
+}
+export type UpdateConcessionRequest = Partial<CreateConcessionRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Fee Installment ----- */
+export interface FeeInstallment {
+  id: string;
+  student_fee_assignment_id: string;
+  label: string | null;
+  due_date: string | null;
+  amount: number;
+  status: InstallmentStatus;
+  created_at: string;
+  updated_at: string;
+}
+export interface FeeInstallmentInput {
+  label?: string | null;
+  due_date?: string | null;
+  amount: number;
+}
+
+/* ----- Student Fee Assignment ----- */
+export interface StudentFeeAssignment {
+  id: string;
+  student_id: string;
+  student: StudentBrief | null;
+  fee_structure_id: string | null;
+  fee_structure: FeeStructureBrief | null;
+  academic_year_id: string | null;
+  concession_id: string | null;
+  concession: ConcessionBrief | null;
+  total_amount: number;
+  concession_amount: number;
+  net_amount: number;
+  status: FeeAssignmentStatus;
+  source_module: FeeSourceModule;
+  source_ref_id: string | null;
+  notes: string | null;
+  amount_paid: number;
+  balance: number;
+  fine: number;
+  installments: FeeInstallment[];
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateStudentFeeAssignmentRequest {
+  student_id: string;
+  fee_structure_id?: string | null;
+  academic_year_id?: string | null;
+  concession_id?: string | null;
+  total_amount?: number | null;
+  installments?: FeeInstallmentInput[] | null;
+}
+export interface UpdateStudentFeeAssignmentRequest {
+  status?: FeeAssignmentStatus;
+  concession_id?: string | null;
+  notes?: string | null;
+}
+
+/* ----- Fee Payment ----- */
+export interface FeePayment {
+  id: string;
+  student_fee_assignment_id: string;
+  installment_id: string | null;
+  amount: number;
+  payment_date: string | null;
+  method: PaymentMethod;
+  reference: string | null;
+  receipt_number: string;
+  status: PaymentStatus;
+  notes: string | null;
+  student: StudentBrief | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface FeePaymentCreateRequest {
+  student_fee_assignment_id: string;
+  installment_id?: string | null;
+  amount: number;
+  payment_date?: string | null;
+  method?: PaymentMethod;
+  reference?: string | null;
+  notes?: string | null;
+}
+export interface Receipt {
+  receipt_number: string;
+  payment_date: string | null;
+  amount: number;
+  method: PaymentMethod;
+  student_name: string;
+  student_admission_number: string;
+  assignment_net: number;
+  assignment_paid: number;
+  assignment_balance: number;
+  notes: string | null;
+}
+
+/* =========================================================================
+ * Library domain
+ * ======================================================================= */
+
+/* ----- Book Category ----- */
+export interface BookCategory {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateBookCategoryRequest {
+  name: string;
+  code: string;
+  description?: string | null;
+}
+export type UpdateBookCategoryRequest = Partial<CreateBookCategoryRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Author ----- */
+export interface Author {
+  id: string;
+  name: string;
+  bio: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateAuthorRequest {
+  name: string;
+  bio?: string | null;
+}
+export type UpdateAuthorRequest = Partial<CreateAuthorRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Publisher ----- */
+export interface Publisher {
+  id: string;
+  name: string;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreatePublisherRequest {
+  name: string;
+  address?: string | null;
+  phone?: string | null;
+  email?: string | null;
+}
+export type UpdatePublisherRequest = Partial<CreatePublisherRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Book ----- */
+export interface Book {
+  id: string;
+  title: string;
+  isbn: string | null;
+  edition: string | null;
+  description: string | null;
+  book_category_id: string | null;
+  book_category: BookCategoryBrief | null;
+  publisher_id: string | null;
+  publisher: PublisherBrief | null;
+  authors: AuthorBrief[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateBookRequest {
+  title: string;
+  isbn?: string | null;
+  edition?: string | null;
+  description?: string | null;
+  book_category_id?: string | null;
+  publisher_id?: string | null;
+  author_ids?: string[];
+}
+export type UpdateBookRequest = Partial<CreateBookRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Book Copy ----- */
+export interface BookCopy {
+  id: string;
+  book_id: string;
+  book: BookBrief | null;
+  accession_number: string;
+  status: BookCopyStatus;
+  shelf: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateBookCopyRequest {
+  book_id: string;
+  accession_number: string;
+  status?: BookCopyStatus;
+  shelf?: string | null;
+}
+export type UpdateBookCopyRequest = Partial<CreateBookCopyRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Book Issue (circulation) ----- */
+export interface BookIssue {
+  id: string;
+  book_copy_id: string;
+  book_copy: BookCopyBrief | null;
+  student_id: string;
+  student: StudentBrief | null;
+  issue_date: string | null;
+  due_date: string | null;
+  return_date: string | null;
+  status: BookIssueStatus;
+  fine_amount: number;
+  fine_per_day: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface BookIssueCreateRequest {
+  book_id?: string | null;
+  book_copy_id?: string | null;
+  student_id: string;
+  due_date: string;
+  fine_per_day?: number;
+}
+export interface BookReturnRequest {
+  return_date?: string | null;
+}
+
+/* ----- Book Reservation ----- */
+export interface BookReservation {
+  id: string;
+  book_id: string;
+  book: BookBrief | null;
+  student_id: string;
+  student: StudentBrief | null;
+  reserved_date: string | null;
+  status: ReservationStatus;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateBookReservationRequest {
+  book_id: string;
+  student_id: string;
+  reserved_date?: string | null;
+  status?: ReservationStatus;
+}
+export type UpdateBookReservationRequest =
+  Partial<CreateBookReservationRequest> & { is_active?: boolean };
+
+/* ----- Library dashboard DTO ----- */
+export interface LibraryDashboard {
+  total_books: number;
+  total_copies: number;
+  available: number;
+  issued: number;
+  overdue: number;
+  reservations: number;
+}
+
+/* =========================================================================
+ * Facilities — Hostel domain
+ * ======================================================================= */
+
+/* ----- Hostel Building ----- */
+export interface HostelBuilding {
+  id: string;
+  name: string;
+  code: string;
+  gender: HostelGender;
+  warden_id: string | null;
+  warden: TeacherBrief | null;
+  monthly_fee: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateHostelBuildingRequest {
+  name: string;
+  code: string;
+  gender?: HostelGender;
+  warden_id?: string | null;
+  monthly_fee?: number;
+}
+export type UpdateHostelBuildingRequest =
+  Partial<CreateHostelBuildingRequest>;
+
+/* ----- Hostel Floor ----- */
+export interface HostelFloor {
+  id: string;
+  hostel_building_id: string;
+  hostel_building: HostelBuildingBrief | null;
+  name: string;
+  floor_number: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateHostelFloorRequest {
+  hostel_building_id: string;
+  name: string;
+  floor_number?: number;
+}
+export type UpdateHostelFloorRequest = Partial<CreateHostelFloorRequest>;
+
+/* ----- Hostel Room ----- */
+export interface HostelRoom {
+  id: string;
+  hostel_floor_id: string;
+  hostel_floor: HostelFloorBrief | null;
+  room_number: string;
+  capacity: number | null;
+  room_type: string | null;
+  status: string;
+  available_beds: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateHostelRoomRequest {
+  hostel_floor_id: string;
+  room_number: string;
+  capacity?: number | null;
+  room_type?: string | null;
+  status?: string;
+}
+export type UpdateHostelRoomRequest = Partial<CreateHostelRoomRequest>;
+
+/* ----- Hostel Bed ----- */
+export interface HostelBed {
+  id: string;
+  hostel_room_id: string;
+  hostel_room: HostelRoomBrief | null;
+  bed_number: string;
+  status: BedStatus;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateHostelBedRequest {
+  hostel_room_id: string;
+  bed_number: string;
+  status?: BedStatus;
+}
+export type UpdateHostelBedRequest = Partial<CreateHostelBedRequest>;
+
+/* ----- Hostel Allocation (action-based) ----- */
+export interface HostelAllocation {
+  id: string;
+  student_id: string;
+  student: StudentBrief | null;
+  hostel_bed_id: string | null;
+  hostel_bed: HostelBedBrief | null;
+  allocated_date: string | null;
+  vacated_date: string | null;
+  status: HostelAllocationStatus;
+  fee_amount: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface HostelAllocationCreateRequest {
+  student_id: string;
+  hostel_bed_id: string;
+  allocated_date?: string | null;
+  fee_amount?: number | null;
+}
+export interface HostelVacateRequest {
+  vacated_date?: string | null;
+}
+
+/* =========================================================================
+ * Facilities — Transport domain
+ * ======================================================================= */
+
+/* ----- Vehicle ----- */
+export interface Vehicle {
+  id: string;
+  registration_number: string;
+  model: string | null;
+  capacity: number | null;
+  vehicle_type: string | null;
+  status: VehicleStatus;
+  driver_id: string | null;
+  driver: DriverBrief | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateVehicleRequest {
+  registration_number: string;
+  model?: string | null;
+  capacity?: number | null;
+  vehicle_type?: string | null;
+  status?: VehicleStatus;
+  driver_id?: string | null;
+}
+export type UpdateVehicleRequest = Partial<CreateVehicleRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Driver ----- */
+export interface Driver {
+  id: string;
+  name: string;
+  license_number: string;
+  phone: string | null;
+  status: DriverStatus;
+  address: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateDriverRequest {
+  name: string;
+  license_number: string;
+  phone?: string | null;
+  status?: DriverStatus;
+  address?: string | null;
+}
+export type UpdateDriverRequest = Partial<CreateDriverRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Route ----- */
+export interface Route {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  fare: number;
+  vehicle_id: string | null;
+  vehicle: VehicleBrief | null;
+  stops: RouteStopBrief[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateRouteRequest {
+  name: string;
+  code: string;
+  description?: string | null;
+  fare?: number;
+  vehicle_id?: string | null;
+}
+export type UpdateRouteRequest = Partial<CreateRouteRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Route Stop ----- */
+export interface RouteStop {
+  id: string;
+  route_id: string;
+  name: string;
+  sequence: number;
+  pickup_time: string | null;
+  fare: number | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateRouteStopRequest {
+  route_id: string;
+  name: string;
+  sequence?: number;
+  pickup_time?: string | null;
+  fare?: number | null;
+}
+export type UpdateRouteStopRequest = Omit<
+  Partial<CreateRouteStopRequest>,
+  'route_id'
+> & { is_active?: boolean };
+
+/* ----- Transport Assignment (action-based) ----- */
+export interface TransportAssignment {
+  id: string;
+  student_id: string;
+  student: StudentBrief | null;
+  route_id: string;
+  route: RouteBrief | null;
+  route_stop_id: string | null;
+  route_stop: RouteStopBrief | null;
+  start_date: string | null;
+  end_date: string | null;
+  status: TransportAssignmentStatus;
+  fee_amount: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface TransportAssignCreateRequest {
+  student_id: string;
+  route_id: string;
+  route_stop_id?: string | null;
+  start_date?: string | null;
+  fee_amount?: number | null;
+}
+export interface TransportCancelRequest {
+  end_date?: string | null;
+}
+
+/* =========================================================================
+ * Inventory & Assets domain
+ * ======================================================================= */
+
+/* ----- Asset Category ----- */
+export interface AssetCategory {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateAssetCategoryRequest {
+  name: string;
+  code: string;
+  description?: string | null;
+}
+export type UpdateAssetCategoryRequest = Partial<CreateAssetCategoryRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Vendor ----- */
+export interface Vendor {
+  id: string;
+  name: string;
+  code: string;
+  contact_person: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateVendorRequest {
+  name: string;
+  code: string;
+  contact_person?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+}
+export type UpdateVendorRequest = Partial<CreateVendorRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Asset ----- */
+export interface Asset {
+  id: string;
+  name: string;
+  asset_tag: string;
+  description: string | null;
+  asset_category_id: string | null;
+  asset_category: AssetCategoryBrief | null;
+  vendor_id: string | null;
+  vendor: VendorBrief | null;
+  purchase_date: string | null;
+  cost: number | null;
+  quantity: number;
+  status: AssetStatus;
+  location: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateAssetRequest {
+  name: string;
+  asset_tag: string;
+  description?: string | null;
+  asset_category_id?: string | null;
+  vendor_id?: string | null;
+  purchase_date?: string | null;
+  cost?: number | null;
+  quantity?: number;
+  status?: AssetStatus;
+  location?: string | null;
+}
+export type UpdateAssetRequest = Partial<CreateAssetRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Purchase Record ----- */
+export interface PurchaseRecord {
+  id: string;
+  vendor_id: string | null;
+  vendor: VendorBrief | null;
+  asset_id: string | null;
+  asset: AssetBrief | null;
+  purchase_date: string | null;
+  amount: number;
+  invoice_number: string | null;
+  quantity: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreatePurchaseRecordRequest {
+  vendor_id?: string | null;
+  asset_id?: string | null;
+  purchase_date?: string | null;
+  amount?: number;
+  invoice_number?: string | null;
+  quantity?: number;
+}
+export type UpdatePurchaseRecordRequest =
+  Partial<CreatePurchaseRecordRequest>;
+
+/* ----- Asset Allocation (action-based) ----- */
+export interface AssetAllocation {
+  id: string;
+  asset_id: string;
+  asset: AssetBrief | null;
+  allocated_to_type: string | null;
+  allocated_to_name: string | null;
+  allocated_date: string | null;
+  returned_date: string | null;
+  status: AssetAllocationStatus;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface AssetAllocationCreateRequest {
+  asset_id: string;
+  allocated_to_type?: string | null;
+  allocated_to_name?: string | null;
+  allocated_date?: string | null;
+}
+export interface AssetReturnRequest {
+  returned_date?: string | null;
+}
+
+/* ----- Asset Maintenance ----- */
+export interface AssetMaintenance {
+  id: string;
+  asset_id: string;
+  asset: AssetBrief | null;
+  maintenance_date: string | null;
+  description: string | null;
+  cost: number | null;
+  status: MaintenanceStatus;
+  performed_by: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateAssetMaintenanceRequest {
+  asset_id: string;
+  maintenance_date?: string | null;
+  description?: string | null;
+  cost?: number | null;
+  status?: MaintenanceStatus;
+  performed_by?: string | null;
+}
+export type UpdateAssetMaintenanceRequest = Omit<
+  Partial<CreateAssetMaintenanceRequest>,
+  'asset_id'
+>;
+
+/* ----- Inventory dashboard DTO ----- */
+export interface InventoryDashboard {
+  total_assets: number;
+  available: number;
+  issued: number;
+  damaged: number;
+  maintenance: number;
+  disposed: number;
+  total_value: number;
+}
+
+/* ----- Phase 4 list params ----- */
+export interface FeeCategoryListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface FeeStructureListParams extends ListParams {
+  program_id?: string;
+  academic_year_id?: string;
+  is_active?: boolean;
+}
+export interface ConcessionListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface StudentFeeAssignmentListParams extends ListParams {
+  student_id?: string;
+  status?: FeeAssignmentStatus;
+  source_module?: FeeSourceModule;
+}
+export interface FeePaymentListParams extends ListParams {
+  assignment_id?: string;
+}
+export interface BookCategoryListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface AuthorListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface PublisherListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface BookListParams extends ListParams {
+  book_category_id?: string;
+  publisher_id?: string;
+  is_active?: boolean;
+}
+export interface BookCopyListParams extends ListParams {
+  book_id?: string;
+  status?: BookCopyStatus;
+  is_active?: boolean;
+}
+export interface BookIssueListParams extends ListParams {
+  student_id?: string;
+  status?: BookIssueStatus;
+}
+export interface BookReservationListParams extends ListParams {
+  book_id?: string;
+  student_id?: string;
+  status?: ReservationStatus;
+  is_active?: boolean;
+}
+export interface HostelBuildingListParams extends ListParams {
+  gender?: HostelGender;
+}
+export interface HostelFloorListParams extends ListParams {
+  hostel_building_id?: string;
+}
+export interface HostelRoomListParams extends ListParams {
+  hostel_floor_id?: string;
+  status?: string;
+}
+export interface HostelBedListParams extends ListParams {
+  hostel_room_id?: string;
+  status?: BedStatus;
+}
+export interface HostelAllocationListParams extends ListParams {
+  student_id?: string;
+  hostel_bed_id?: string;
+  status?: HostelAllocationStatus;
+}
+export interface VehicleListParams extends ListParams {
+  status?: VehicleStatus;
+  driver_id?: string;
+  is_active?: boolean;
+}
+export interface DriverListParams extends ListParams {
+  status?: DriverStatus;
+  is_active?: boolean;
+}
+export interface RouteListParams extends ListParams {
+  vehicle_id?: string;
+  is_active?: boolean;
+}
+export interface RouteStopListParams extends ListParams {
+  route_id?: string;
+  is_active?: boolean;
+}
+export interface TransportAssignmentListParams extends ListParams {
+  student_id?: string;
+  route_id?: string;
+  status?: TransportAssignmentStatus;
+}
+export interface AssetCategoryListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface VendorListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface AssetListParams extends ListParams {
+  asset_category_id?: string;
+  vendor_id?: string;
+  status?: AssetStatus;
+  is_active?: boolean;
+}
+export interface PurchaseRecordListParams extends ListParams {
+  vendor_id?: string;
+  asset_id?: string;
+}
+export interface AssetAllocationListParams extends ListParams {
+  asset_id?: string;
+  status?: AssetAllocationStatus;
+}
+export interface AssetMaintenanceListParams extends ListParams {
+  asset_id?: string;
+  status?: MaintenanceStatus;
+}

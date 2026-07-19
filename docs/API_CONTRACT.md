@@ -273,3 +273,40 @@ plus the filters noted; all resources are soft-deletable.
 
 ## Operations meta
 - `GET /operations/meta/enums` — `{ attendance_statuses, days_of_week, exam_statuses, calendar_event_types, room_types }`.
+
+---
+
+# Academix API Contract — Phase 4 (Administration & Finance)
+
+Shares the Phase 1 conventions (envelopes, list params, error codes, tenant scoping). All list
+endpoints support `page`, `page_size`, `sort`, `search` plus the noted filters; all resources are
+soft-deletable. Money is a number; dates/times are ISO strings.
+
+## Fees — `feecategory / feestructure / concession / feeassignment / payment`
+- `GET/POST /fee-categories`, `.../{id}` — `{ name, code, description?, category_type }` (tuition|hostel|transport|exam|other).
+- `GET/POST /fee-structures`, `.../{id}` — `{ name, code, description?, program_id?, academic_year_id?, fine_per_day, items:[{ fee_category_id, amount, label? }] }`. Out includes computed `total`.
+- `GET/POST /concessions`, `.../{id}` — `{ name, code, concession_type (percentage|fixed), value, description? }`.
+- `GET/POST /student-fee-assignments`, `.../{id}` — `{ student_id, fee_structure_id?, academic_year_id?, concession_id?, total_amount?, installments?:[{ label?, due_date?, amount }] }`. Out computes `concession_amount`, `net_amount`, `amount_paid`, **`balance`**, **`fine`** (overdue days × structure `fine_per_day`), derived `status`, and `installments`. Filters: `student_id`, `status`, `source_module`. (Hostel/transport charges appear here with `source_module` = hostel|transport.)
+- `GET /fee-payments` (filter `assignment_id`), `POST /fee-payments` — `{ student_fee_assignment_id, installment_id?, amount, payment_date?, method, reference?, notes? }`; supports **partial payments**, rolls up the assignment/installment status, and mints a `receipt_number`. `GET /fee-payments/{id}/receipt` → structured receipt `{ receipt_number, student_name, amount, method, assignment_net, assignment_paid, assignment_balance, ... }`.
+
+## Library — `bookcategory / author / publisher / book / bookissue`
+- CRUD: `/book-categories`, `/authors`, `/publishers`, `/books` (`{ title, isbn?, edition?, book_category_id?, publisher_id?, author_ids[] }`), `/book-copies` (`{ book_id, accession_number, status, shelf? }`), `/book-reservations`.
+- Circulation (`bookissue`): `GET /book-issues` (filters `student_id`, `status`), `POST /book-issues/issue` (`{ book_id? | book_copy_id?, student_id, due_date, fine_per_day? }`) — **409 if no available copy**; sets the copy `issued`. `POST /book-issues/{id}/return` (`{ return_date? }`) — computes **overdue fine = max(0, return−due) × fine_per_day**, frees the copy.
+- `GET /library/dashboard` → `{ total_books, total_copies, available, issued, overdue, reservations }`.
+
+## Hostel — `hostelbuilding / hostelroom / hostelallocation`
+- CRUD: `/hostel-buildings` (`{ name, code, gender, warden_id?, monthly_fee }`), `/hostel-floors`, `/hostel-rooms` (Out includes computed `available_beds`), `/hostel-beds`.
+- `POST /hostel-allocations` — `{ student_id, hostel_bed_id, allocated_date?, fee_amount? }` — **409 if the bed is occupied or the student already has an active allocation**; sets the bed `occupied`; **if `fee_amount` > 0, creates a linked `StudentFeeAssignment` (`source_module=hostel`)**. `POST /hostel-allocations/{id}/vacate` frees the bed.
+
+## Transport — `vehicle / driver / route / transportassignment`
+- CRUD: `/vehicles` (`{ registration_number, model?, capacity?, vehicle_type?, status, driver_id? }`), `/drivers` (`{ name, license_number, phone?, status, address? }`), `/routes` (`{ name, code, description?, fare, vehicle_id? }`, Out embeds `stops`), `/route-stops`.
+- `POST /transport-assignments` — `{ student_id, route_id, route_stop_id?, start_date?, fee_amount? }` — **409 on a duplicate active assignment for the student**; **`fee_amount` > 0 creates a linked `StudentFeeAssignment` (`source_module=transport`)**. `POST /transport-assignments/{id}/cancel`.
+
+## Inventory & Assets — `assetcategory / vendor / asset / assetallocation / assetmaintenance`
+- CRUD: `/asset-categories`, `/vendors`, `/assets` (`{ name, asset_tag, asset_category_id?, vendor_id?, purchase_date?, cost?, quantity, status, location? }`), `/purchase-records`.
+- `POST /asset-allocations` — `{ asset_id, allocated_to_type?, allocated_to_name?, allocated_date? }` → sets asset `issued`. `POST /asset-allocations/{id}/return` → asset `available`.
+- `POST /asset-maintenance` → asset `maintenance`; `POST /asset-maintenance/{id}/complete` → asset `available`.
+- `GET /inventory/dashboard` → `{ total_assets, available, issued, damaged, maintenance, disposed, total_value }`.
+
+## Phase 4 meta
+- `GET /finance/meta/enums`, `GET /library/meta/enums`, `GET /facilities/meta/enums`, `GET /inventory/meta/enums` — enum choices for client dropdowns.

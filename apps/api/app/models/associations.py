@@ -77,3 +77,23 @@ student_parents = Table(
     # Nature of the link: father / mother / guardian / other.
     Column("relationship", String(32), nullable=False, server_default="guardian"),
 )
+
+# --------------------------------------------------------------------------- #
+# Phase 4 — Library
+# --------------------------------------------------------------------------- #
+book_authors = Table(
+    "book_authors",
+    Base.metadata,
+    Column(
+        "book_id",
+        Uuid,
+        ForeignKey("books.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    Column(
+        "author_id",
+        Uuid,
+        ForeignKey("authors.id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+)

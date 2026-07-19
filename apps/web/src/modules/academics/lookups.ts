@@ -4,18 +4,37 @@ import { getOne, getPage } from '@/services/api';
 import type {
   AcademicsEnums,
   AcademicYear,
+  Asset,
+  AssetCategory,
+  Author,
+  Book,
+  BookCategory,
+  Concession,
   Department,
+  Driver,
   Exam,
   ExamType,
+  FacilitiesEnums,
+  FeeCategory,
+  FeeStructure,
+  FinanceEnums,
   GradeScale,
+  HostelBuilding,
+  HostelRoom,
+  InventoryEnums,
+  LibraryEnums,
   OperationsEnums,
   Parent,
   Program,
+  Publisher,
   Room,
+  Route,
   Section,
   Student,
   Subject,
   Teacher,
+  Vehicle,
+  Vendor,
 } from '@/types/api';
 
 const LOOKUP_STALE = 60_000;
@@ -148,6 +167,168 @@ export function useGradeScaleOptions() {
   return useQuery({
     queryKey: ['lookup', 'grade-scales'],
     queryFn: lookupList<GradeScale>('/grade-scales'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+/* ----- Phase 4 lookups ----- */
+export function useFinanceEnums() {
+  return useQuery({
+    queryKey: ['finance', 'enums'],
+    queryFn: () => getOne<FinanceEnums>('/finance/meta/enums'),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useLibraryEnums() {
+  return useQuery({
+    queryKey: ['library', 'enums'],
+    queryFn: () => getOne<LibraryEnums>('/library/meta/enums'),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useFacilitiesEnums() {
+  return useQuery({
+    queryKey: ['facilities', 'enums'],
+    queryFn: () => getOne<FacilitiesEnums>('/facilities/meta/enums'),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useInventoryEnums() {
+  return useQuery({
+    queryKey: ['inventory', 'enums'],
+    queryFn: () => getOne<InventoryEnums>('/inventory/meta/enums'),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useFeeCategoryOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'fee-categories'],
+    queryFn: lookupList<FeeCategory>('/fee-categories'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useFeeStructureOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'fee-structures'],
+    queryFn: lookupList<FeeStructure>('/fee-structures'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useConcessionOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'concessions'],
+    queryFn: lookupList<Concession>('/concessions'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useBookCategoryOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'book-categories'],
+    queryFn: lookupList<BookCategory>('/book-categories'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useAuthorOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'authors'],
+    queryFn: lookupList<Author>('/authors'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function usePublisherOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'publishers'],
+    queryFn: lookupList<Publisher>('/publishers'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useBookOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'books'],
+    queryFn: () =>
+      getPage<Book>('/books', {
+        params: { page: 1, page_size: 100, sort: 'title' },
+      }).then((p) => p.items),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useHostelBuildingOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'hostel-buildings'],
+    queryFn: lookupList<HostelBuilding>('/hostel-buildings'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useHostelRoomOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'hostel-rooms'],
+    queryFn: () =>
+      getPage<HostelRoom>('/hostel-rooms', {
+        params: { page: 1, page_size: 100, sort: 'room_number' },
+      }).then((p) => p.items),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useVehicleOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'vehicles'],
+    queryFn: () =>
+      getPage<Vehicle>('/vehicles', {
+        params: { page: 1, page_size: 100, sort: 'registration_number' },
+      }).then((p) => p.items),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useDriverOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'drivers'],
+    queryFn: lookupList<Driver>('/drivers'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useRouteOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'routes'],
+    queryFn: lookupList<Route>('/routes'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useAssetCategoryOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'asset-categories'],
+    queryFn: lookupList<AssetCategory>('/asset-categories'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useVendorOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'vendors'],
+    queryFn: lookupList<Vendor>('/vendors'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useAssetOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'assets'],
+    queryFn: lookupList<Asset>('/assets'),
     staleTime: LOOKUP_STALE,
   });
 }

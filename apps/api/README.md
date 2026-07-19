@@ -159,6 +159,19 @@ Standard CRUD per resource plus the special endpoints below. See
 | Marks | `/marks`, `/marks/bulk`, `/marks/report/{exam}/{student}` | `mark:*` | grade computed from scale; report card |
 | Meta | `/operations/meta/enums` | auth | enum choices |
 
+## Endpoints (Phase 4 — Administration & Finance)
+
+Fine-grained RBAC (22 resources). See [`../../docs/API_CONTRACT.md`](../../docs/API_CONTRACT.md).
+
+| Area | Base path(s) | Notable |
+|---|---|---|
+| Fees | `/fee-categories`, `/fee-structures`, `/concessions`, `/student-fee-assignments`, `/fee-payments` | partial payments; computed balance/fine; `/{id}/receipt` |
+| Library | `/book-categories`, `/authors`, `/publishers`, `/books`, `/book-copies`, `/book-issues/*`, `/book-reservations` | issue **409** if unavailable; return fine; `/library/dashboard` |
+| Hostel | `/hostel-buildings`, `/hostel-floors`, `/hostel-rooms`, `/hostel-beds`, `/hostel-allocations/*` | overbooking **409**; one active/student; vacate |
+| Transport | `/vehicles`, `/drivers`, `/routes`, `/route-stops`, `/transport-assignments/*` | duplicate active **409**; cancel |
+| Inventory | `/asset-categories`, `/vendors`, `/assets`, `/purchase-records`, `/asset-allocations/*`, `/asset-maintenance/*` | status machine; `/inventory/dashboard` |
+| Billing | hostel/transport charges → `StudentFeeAssignment` (`source_module`) | unified ledger |
+
 ## RBAC
 
 - Passwords hashed with bcrypt.

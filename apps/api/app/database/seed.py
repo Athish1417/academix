@@ -91,6 +91,42 @@ for _resource, _plural in _OPERATIONS_RESOURCES:
         PERMISSION_CATALOG.append((_resource, _action, f"{_verb} {_plural}"))
 
 # --------------------------------------------------------------------------- #
+# Phase 4 administration & finance: read/create/update/delete per resource.
+# --------------------------------------------------------------------------- #
+_PHASE4_RESOURCES: list[tuple[str, str]] = [
+    # Fees
+    ("feecategory", "Fee Categories"),
+    ("feestructure", "Fee Structures"),
+    ("concession", "Concessions"),
+    ("feeassignment", "Student Fees"),
+    ("payment", "Fee Payments"),
+    # Library
+    ("bookcategory", "Book Categories"),
+    ("author", "Authors"),
+    ("publisher", "Publishers"),
+    ("book", "Books"),
+    ("bookissue", "Book Circulation"),
+    # Hostel
+    ("hostelbuilding", "Hostel Buildings"),
+    ("hostelroom", "Hostel Rooms"),
+    ("hostelallocation", "Hostel Allocations"),
+    # Transport
+    ("vehicle", "Vehicles"),
+    ("driver", "Drivers"),
+    ("route", "Routes"),
+    ("transportassignment", "Transport Assignments"),
+    # Inventory
+    ("assetcategory", "Asset Categories"),
+    ("vendor", "Vendors"),
+    ("asset", "Assets"),
+    ("assetallocation", "Asset Allocations"),
+    ("assetmaintenance", "Asset Maintenance"),
+]
+for _resource, _plural in _PHASE4_RESOURCES:
+    for _action, _verb in _ACTION_VERBS.items():
+        PERMISSION_CATALOG.append((_resource, _action, f"{_verb} {_plural}"))
+
+# --------------------------------------------------------------------------- #
 # 14 system roles: name -> (label, description, [permission codes])
 # super_admin bypasses checks (is_super_admin) so it needs no explicit perms.
 # --------------------------------------------------------------------------- #
@@ -202,6 +238,37 @@ _grant_role(
     ],
 )
 _grant_role("receptionist", ["calendar:read", "timetable:read"])
+
+# --------------------------------------------------------------------------- #
+# Phase 4 administration & finance grants (additive).
+# --------------------------------------------------------------------------- #
+_PHASE4_READ: list[str] = [f"{res}:read" for res, _ in _PHASE4_RESOURCES]
+_PHASE4_FULL: list[str] = [
+    f"{res}:{action}" for res, _ in _PHASE4_RESOURCES for action in _ACTION_VERBS
+]
+
+
+def _full(resources: list[str]) -> list[str]:
+    return [f"{res}:{action}" for res in resources for action in _ACTION_VERBS]
+
+
+_FEE_RESOURCES = ["feecategory", "feestructure", "concession", "feeassignment", "payment"]
+_LIBRARY_RESOURCES = ["bookcategory", "author", "publisher", "book", "bookissue"]
+_HOSTEL_RESOURCES = ["hostelbuilding", "hostelroom", "hostelallocation"]
+_TRANSPORT_RESOURCES = ["vehicle", "driver", "route", "transportassignment"]
+
+_grant_role("principal", _PHASE4_READ)
+_grant_role("vice_principal", _PHASE4_READ)
+_grant_role("admin", _PHASE4_FULL)
+_grant_role("accountant", _full(_FEE_RESOURCES))
+_grant_role("librarian", _full(_LIBRARY_RESOURCES))
+_grant_role(
+    "hostel_warden", _full(_HOSTEL_RESOURCES) + ["feeassignment:read", "payment:read"]
+)
+_grant_role(
+    "transport_manager",
+    _full(_TRANSPORT_RESOURCES) + ["feeassignment:read", "payment:read"],
+)
 
 
 async def _seed_permissions(db: AsyncSession) -> dict[str, Permission]:
