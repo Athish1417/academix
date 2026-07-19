@@ -167,3 +167,106 @@ async def base_academics(client: AsyncClient, auth_headers: dict) -> dict:
         "subject": subject,
         "teacher": teacher,
     }
+
+
+@pytest_asyncio.fixture
+async def base_operations(
+    client: AsyncClient, auth_headers: dict, base_academics: dict
+) -> dict:
+    """Phase 3 scaffolding: year, room, section, students, exam + schedule."""
+    suffix = base_academics["suffix"]
+    program_id = base_academics["program"]["id"]
+    subject_id = base_academics["subject"]["id"]
+
+    async def _create(path: str, payload: dict) -> dict:
+        resp = await client.post(path, headers=auth_headers, json=payload)
+        assert resp.status_code == 201, resp.text
+        return resp.json()["data"]
+
+    year = await _create(
+        "/api/v1/academic-years",
+        {
+            "name": f"AY{suffix}",
+            "start_date": "2026-06-01",
+            "end_date": "2027-04-30",
+            "is_current": True,
+        },
+    )
+    room = await _create(
+        "/api/v1/rooms", {"name": "Room 1", "code": f"R{suffix}", "capacity": 40}
+    )
+    section = await _create(
+        "/api/v1/sections",
+        {
+            "name": "A",
+            "code": f"SEC{suffix}",
+            "program_id": program_id,
+            "academic_year_id": year["id"],
+            "class_teacher_id": base_academics["teacher"]["id"],
+            "room_id": room["id"],
+        },
+    )
+    students = []
+    for i in range(2):
+        students.append(
+            await _create(
+                "/api/v1/students",
+                {
+                    "admission_number": f"ADM{suffix}{i}",
+                    "first_name": f"Stu{i}",
+                    "last_name": "Test",
+                    "program_id": program_id,
+                    "section_id": section["id"],
+                },
+            )
+        )
+    exam_type = await _create(
+        "/api/v1/exam-types", {"name": "Midterm", "code": f"MT{suffix}"}
+    )
+    grade_scale = await _create(
+        "/api/v1/grade-scales",
+        {
+            "name": "Standard",
+            "code": f"GS{suffix}",
+            "is_default": True,
+            "bands": [
+                {"grade": "A", "min_percent": 80, "max_percent": 100, "grade_point": 4.0},
+                {"grade": "B", "min_percent": 60, "max_percent": 79.99, "grade_point": 3.0},
+                {"grade": "C", "min_percent": 33, "max_percent": 59.99, "grade_point": 2.0},
+                {"grade": "F", "min_percent": 0, "max_percent": 32.99, "grade_point": 0.0},
+            ],
+        },
+    )
+    exam = await _create(
+        "/api/v1/exams",
+        {
+            "name": "Midterm 2026",
+            "code": f"EX{suffix}",
+            "exam_type_id": exam_type["id"],
+            "academic_year_id": year["id"],
+            "program_id": program_id,
+            "grade_scale_id": grade_scale["id"],
+            "status": "scheduled",
+        },
+    )
+    schedule = await _create(
+        "/api/v1/exam-schedules",
+        {
+            "exam_id": exam["id"],
+            "section_id": section["id"],
+            "subject_id": subject_id,
+            "max_marks": 100,
+            "pass_marks": 33,
+        },
+    )
+    return {
+        **base_academics,
+        "year": year,
+        "room": room,
+        "section": section,
+        "students": students,
+        "exam_type": exam_type,
+        "grade_scale": grade_scale,
+        "exam": exam,
+        "schedule": schedule,
+    }

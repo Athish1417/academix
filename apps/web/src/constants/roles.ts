@@ -74,6 +74,36 @@ export const PERMISSIONS = {
   subjectCreate: 'subject:create',
   subjectUpdate: 'subject:update',
   subjectDelete: 'subject:delete',
+
+  // Phase 3 — Academic Operations
+  attendanceRead: 'attendance:read',
+  attendanceCreate: 'attendance:create',
+  attendanceUpdate: 'attendance:update',
+  attendanceDelete: 'attendance:delete',
+  timetableRead: 'timetable:read',
+  timetableCreate: 'timetable:create',
+  timetableUpdate: 'timetable:update',
+  timetableDelete: 'timetable:delete',
+  roomRead: 'room:read',
+  roomCreate: 'room:create',
+  roomUpdate: 'room:update',
+  roomDelete: 'room:delete',
+  sectionRead: 'section:read',
+  sectionCreate: 'section:create',
+  sectionUpdate: 'section:update',
+  sectionDelete: 'section:delete',
+  examRead: 'exam:read',
+  examCreate: 'exam:create',
+  examUpdate: 'exam:update',
+  examDelete: 'exam:delete',
+  markRead: 'mark:read',
+  markCreate: 'mark:create',
+  markUpdate: 'mark:update',
+  markDelete: 'mark:delete',
+  calendarRead: 'calendar:read',
+  calendarCreate: 'calendar:create',
+  calendarUpdate: 'calendar:update',
+  calendarDelete: 'calendar:delete',
 } as const;
 
 /** Human labels for permission resources shown in the role editor. */
@@ -92,6 +122,12 @@ export const RESOURCE_LABELS: Record<string, string> = {
   course: 'Courses',
   subject: 'Subjects',
   attendance: 'Attendance',
+  timetable: 'Timetable',
+  room: 'Rooms',
+  section: 'Sections',
+  exam: 'Exams',
+  mark: 'Marks',
+  calendar: 'Academic Calendar',
 };
 
 export function resourceLabel(resource: string): string {

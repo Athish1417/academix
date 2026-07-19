@@ -13,6 +13,7 @@ from app.schemas.academics import (
     ParentBrief,
     ProgramBrief,
 )
+from app.schemas.operations import SectionBrief
 
 
 class StudentOut(BaseModel):
@@ -35,6 +36,8 @@ class StudentOut(BaseModel):
     enrollment_status: EnrollmentStatus
     program_id: Optional[uuid.UUID] = None
     program: Optional[ProgramBrief] = None
+    section_id: Optional[uuid.UUID] = None
+    section: Optional[SectionBrief] = None
     parents: list[ParentBrief] = Field(default_factory=list)
     is_active: bool
     created_at: datetime
@@ -55,6 +58,7 @@ class StudentCreate(BaseModel):
     admission_date: Optional[date] = None
     enrollment_status: EnrollmentStatus = EnrollmentStatus.enrolled
     program_id: Optional[uuid.UUID] = None
+    section_id: Optional[uuid.UUID] = None
     user_id: Optional[uuid.UUID] = None
     parent_ids: list[uuid.UUID] = Field(default_factory=list)
 
@@ -73,6 +77,7 @@ class StudentUpdate(BaseModel):
     admission_date: Optional[date] = None
     enrollment_status: Optional[EnrollmentStatus] = None
     program_id: Optional[uuid.UUID] = None
+    section_id: Optional[uuid.UUID] = None
     user_id: Optional[uuid.UUID] = None
     parent_ids: Optional[list[uuid.UUID]] = None
     is_active: Optional[bool] = None

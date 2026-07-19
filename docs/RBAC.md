@@ -56,6 +56,29 @@ gated by `admission:update`.
 | `teacher` | `student:read`, `course:read`, `subject:read`, `department:read`, `program:read` |
 | `receptionist` | `admission:read/create/update`, `student:read`, `parent:read/create` |
 
+## Phase 3 permission catalog (Academic Operations)
+
+Added by the Phase 3 seeder (each resource gets `read`, `create`, `update`, `delete`):
+
+| Resource | Covers |
+|---|---|
+| `attendance` | daily / subject-wise attendance + bulk marking + summary |
+| `timetable` | weekly timetable slots (conflict-checked) |
+| `room` | rooms |
+| `section` | class sections |
+| `exam` | exams, exam types, exam schedules, grade scales |
+| `mark` | marks entry + report cards |
+| `calendar` | academic years, terms, calendar events |
+
+### Phase 3 role grants (additive)
+
+| Role | Added grants |
+|---|---|
+| `principal`, `vice_principal` | read on all 7 operations resources |
+| `admin` | full CRUD on all 7 operations resources |
+| `teacher` | `attendance:read/create/update`, `mark:read/create/update`, `timetable:read`, `exam:read`, `section:read`, `room:read`, `calendar:read` |
+| `receptionist` | `calendar:read`, `timetable:read` |
+
 ## Roles (14) — seeded as system roles
 
 | name | label | Phase 1 permissions |

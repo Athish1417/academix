@@ -406,6 +406,8 @@ export interface Student {
   enrollment_status: EnrollmentStatus;
   program_id: string | null;
   program: ProgramBrief | null;
+  section_id: string | null;
+  section: SectionBrief | null;
   parents: ParentBrief[];
   is_active: boolean;
   created_at: string;
@@ -425,6 +427,7 @@ export interface CreateStudentRequest {
   admission_date?: string | null;
   enrollment_status: EnrollmentStatus;
   program_id?: string | null;
+  section_id?: string | null;
   parent_ids: string[];
 }
 export type UpdateStudentRequest = Partial<CreateStudentRequest> & {
@@ -524,4 +527,506 @@ export interface AcademicsEnums {
   enrollment_statuses: EnrollmentStatus[];
   parent_relationships: string[];
   admission_statuses: AdmissionStatus[];
+}
+
+/* =========================================================================
+ * Phase 3 — Academic Operations
+ * ======================================================================= */
+
+export type AttendanceStatus =
+  | 'present'
+  | 'absent'
+  | 'late'
+  | 'excused'
+  | 'half_day';
+export type ExamStatus =
+  | 'draft'
+  | 'scheduled'
+  | 'ongoing'
+  | 'completed'
+  | 'published';
+export type CalendarEventType =
+  | 'holiday'
+  | 'exam'
+  | 'event'
+  | 'activity'
+  | 'meeting';
+export type RoomType = 'classroom' | 'lab' | 'hall' | 'office';
+/** 0 = Monday … 6 = Sunday */
+export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface OperationsEnums {
+  attendance_statuses: AttendanceStatus[];
+  days_of_week: DayOfWeek[];
+  exam_statuses: ExamStatus[];
+  calendar_event_types: CalendarEventType[];
+  room_types: RoomType[];
+}
+
+/* ----- Briefs ----- */
+export interface AcademicYearBrief {
+  id: string;
+  name: string;
+  is_current: boolean;
+}
+export interface TermBrief {
+  id: string;
+  name: string;
+}
+export interface RoomBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface SectionBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface ExamTypeBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface ExamBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+export interface GradeScaleBrief {
+  id: string;
+  name: string;
+  code: string;
+}
+
+/* ----- Academic Year ----- */
+export interface AcademicYear {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateAcademicYearRequest {
+  name: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+}
+export type UpdateAcademicYearRequest = Partial<CreateAcademicYearRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Term ----- */
+export interface Term {
+  id: string;
+  name: string;
+  academic_year_id: string;
+  academic_year: AcademicYearBrief | null;
+  start_date: string | null;
+  end_date: string | null;
+  term_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateTermRequest {
+  name: string;
+  academic_year_id: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  term_order: number;
+}
+export type UpdateTermRequest = Partial<CreateTermRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Calendar Event ----- */
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  description: string | null;
+  event_type: CalendarEventType;
+  start_date: string;
+  end_date: string | null;
+  is_holiday: boolean;
+  academic_year_id: string | null;
+  academic_year: AcademicYearBrief | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateCalendarEventRequest {
+  title: string;
+  description?: string | null;
+  event_type: CalendarEventType;
+  start_date: string;
+  end_date?: string | null;
+  is_holiday: boolean;
+  academic_year_id?: string | null;
+}
+export type UpdateCalendarEventRequest = Partial<CreateCalendarEventRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Room ----- */
+export interface Room {
+  id: string;
+  name: string;
+  code: string;
+  building: string | null;
+  capacity: number | null;
+  room_type: RoomType;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateRoomRequest {
+  name: string;
+  code: string;
+  building?: string | null;
+  capacity?: number | null;
+  room_type: RoomType;
+}
+export type UpdateRoomRequest = Partial<CreateRoomRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Section ----- */
+export interface Section {
+  id: string;
+  name: string;
+  code: string;
+  capacity: number | null;
+  program_id: string;
+  program: ProgramBrief | null;
+  academic_year_id: string | null;
+  academic_year: AcademicYearBrief | null;
+  class_teacher_id: string | null;
+  class_teacher: TeacherBrief | null;
+  room_id: string | null;
+  room: RoomBrief | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateSectionRequest {
+  name: string;
+  code: string;
+  capacity?: number | null;
+  program_id: string;
+  academic_year_id?: string | null;
+  class_teacher_id?: string | null;
+  room_id?: string | null;
+}
+export type UpdateSectionRequest = Partial<CreateSectionRequest> & {
+  is_active?: boolean;
+};
+
+/* ----- Timetable ----- */
+export interface TimetableSlot {
+  id: string;
+  section_id: string;
+  section: SectionBrief | null;
+  subject_id: string;
+  subject: SubjectBrief | null;
+  teacher_id: string | null;
+  teacher: TeacherBrief | null;
+  room_id: string | null;
+  room: RoomBrief | null;
+  academic_year_id: string | null;
+  day_of_week: DayOfWeek;
+  start_time: string;
+  end_time: string;
+  label: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateTimetableSlotRequest {
+  section_id: string;
+  subject_id: string;
+  teacher_id?: string | null;
+  room_id?: string | null;
+  academic_year_id?: string | null;
+  day_of_week: DayOfWeek;
+  start_time: string;
+  end_time: string;
+  label?: string | null;
+}
+export type UpdateTimetableSlotRequest =
+  Partial<CreateTimetableSlotRequest> & { is_active?: boolean };
+
+/* ----- Attendance ----- */
+export interface AttendanceRecord {
+  id: string;
+  student_id: string;
+  student: StudentBrief | null;
+  section_id: string | null;
+  section: SectionBrief | null;
+  subject_id: string | null;
+  subject: SubjectBrief | null;
+  marked_by_teacher_id: string | null;
+  attendance_date: string;
+  status: AttendanceStatus;
+  remarks: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface AttendanceEntry {
+  student_id: string;
+  status: AttendanceStatus;
+  remarks?: string | null;
+}
+export interface AttendanceBulkMarkRequest {
+  section_id: string;
+  attendance_date: string;
+  subject_id?: string | null;
+  marked_by_teacher_id?: string | null;
+  entries: AttendanceEntry[];
+}
+export interface AttendanceSummary {
+  total: number;
+  present: number;
+  absent: number;
+  late: number;
+  excused: number;
+  half_day: number;
+}
+
+/* ----- Exam Type / Grade Scale / Exam / Schedule / Mark ----- */
+export interface ExamType {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  weightage: number | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateExamTypeRequest {
+  name: string;
+  code: string;
+  description?: string | null;
+  weightage?: number | null;
+}
+export type UpdateExamTypeRequest = Partial<CreateExamTypeRequest> & {
+  is_active?: boolean;
+};
+
+export interface GradeBand {
+  id?: string;
+  grade: string;
+  min_percent: number;
+  max_percent: number;
+  grade_point?: number | null;
+  description?: string | null;
+}
+export interface GradeScale {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  is_default: boolean;
+  bands: GradeBand[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateGradeScaleRequest {
+  name: string;
+  code: string;
+  description?: string | null;
+  is_default: boolean;
+  bands: GradeBand[];
+}
+export type UpdateGradeScaleRequest = Partial<CreateGradeScaleRequest> & {
+  is_active?: boolean;
+};
+
+export interface Exam {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  exam_type_id: string;
+  exam_type: ExamTypeBrief | null;
+  academic_year_id: string | null;
+  academic_year: AcademicYearBrief | null;
+  term_id: string | null;
+  term: TermBrief | null;
+  program_id: string | null;
+  program: ProgramBrief | null;
+  grade_scale_id: string | null;
+  grade_scale: GradeScaleBrief | null;
+  start_date: string | null;
+  end_date: string | null;
+  status: ExamStatus;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateExamRequest {
+  name: string;
+  code: string;
+  description?: string | null;
+  exam_type_id: string;
+  academic_year_id?: string | null;
+  term_id?: string | null;
+  program_id?: string | null;
+  grade_scale_id?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  status: ExamStatus;
+}
+export type UpdateExamRequest = Partial<CreateExamRequest> & {
+  is_active?: boolean;
+};
+
+export interface ExamSchedule {
+  id: string;
+  exam_id: string;
+  exam: ExamBrief | null;
+  section_id: string;
+  section: SectionBrief | null;
+  subject_id: string;
+  subject: SubjectBrief | null;
+  room_id: string | null;
+  room: RoomBrief | null;
+  exam_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  max_marks: number;
+  pass_marks: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface CreateExamScheduleRequest {
+  exam_id: string;
+  section_id: string;
+  subject_id: string;
+  room_id?: string | null;
+  exam_date?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  max_marks: number;
+  pass_marks: number;
+}
+export type UpdateExamScheduleRequest = Omit<
+  Partial<CreateExamScheduleRequest>,
+  'exam_id'
+> & { is_active?: boolean };
+
+export interface Mark {
+  id: string;
+  exam_schedule_id: string;
+  student_id: string;
+  student: StudentBrief | null;
+  marks_obtained: number | null;
+  is_absent: boolean;
+  grade: string | null;
+  grade_point: number | null;
+  remarks: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+export interface MarkEntry {
+  student_id: string;
+  marks_obtained?: number | null;
+  is_absent: boolean;
+  remarks?: string | null;
+}
+export interface MarksBulkEntryRequest {
+  exam_schedule_id: string;
+  entries: MarkEntry[];
+}
+
+export interface ReportSubjectRow {
+  subject_id: string;
+  subject_name: string;
+  max_marks: number;
+  pass_marks: number;
+  marks_obtained: number | null;
+  is_absent: boolean;
+  grade: string | null;
+  grade_point: number | null;
+  passed: boolean;
+}
+export interface ReportCard {
+  exam_id: string;
+  exam_name: string;
+  student: StudentBrief;
+  subjects: ReportSubjectRow[];
+  total_max: number;
+  total_obtained: number;
+  percentage: number;
+  overall_grade: string | null;
+  result: string;
+}
+
+/* ----- Phase 3 list params ----- */
+export interface AcademicYearListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface TermListParams extends ListParams {
+  academic_year_id?: string;
+  is_active?: boolean;
+}
+export interface CalendarEventListParams extends ListParams {
+  event_type?: CalendarEventType;
+  is_holiday?: boolean;
+  academic_year_id?: string;
+  is_active?: boolean;
+}
+export interface RoomListParams extends ListParams {
+  room_type?: RoomType;
+  is_active?: boolean;
+}
+export interface SectionListParams extends ListParams {
+  program_id?: string;
+  academic_year_id?: string;
+  is_active?: boolean;
+}
+export interface TimetableListParams extends ListParams {
+  section_id?: string;
+  teacher_id?: string;
+  room_id?: string;
+  day_of_week?: DayOfWeek;
+}
+export interface AttendanceListParams extends ListParams {
+  section_id?: string;
+  student_id?: string;
+  subject_id?: string;
+  attendance_date?: string;
+  status?: AttendanceStatus;
+}
+export interface ExamTypeListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface GradeScaleListParams extends ListParams {
+  is_active?: boolean;
+}
+export interface ExamListParams extends ListParams {
+  status?: ExamStatus;
+  exam_type_id?: string;
+  academic_year_id?: string;
+  program_id?: string;
+  is_active?: boolean;
+}
+export interface ExamScheduleListParams extends ListParams {
+  exam_id?: string;
+  section_id?: string;
+  subject_id?: string;
+  is_active?: boolean;
+}
+export interface MarkListParams extends ListParams {
+  exam_schedule_id?: string;
+  student_id?: string;
 }

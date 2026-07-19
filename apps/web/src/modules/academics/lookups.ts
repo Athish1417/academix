@@ -3,9 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { getOne, getPage } from '@/services/api';
 import type {
   AcademicsEnums,
+  AcademicYear,
   Department,
+  Exam,
+  ExamType,
+  GradeScale,
+  OperationsEnums,
   Parent,
   Program,
+  Room,
+  Section,
   Student,
   Subject,
   Teacher,
@@ -81,6 +88,66 @@ export function useStudentOptions() {
       getPage<Student>('/students', {
         params: { page: 1, page_size: 100, sort: 'first_name' },
       }).then((p) => p.items),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+/* ----- Phase 3 lookups ----- */
+export function useOperationsEnums() {
+  return useQuery({
+    queryKey: ['operations', 'enums'],
+    queryFn: () => getOne<OperationsEnums>('/operations/meta/enums'),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useAcademicYearOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'academic-years'],
+    queryFn: () =>
+      getPage<AcademicYear>('/academic-years', {
+        params: { page: 1, page_size: 100, sort: '-start_date' },
+      }).then((p) => p.items),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useSectionOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'sections'],
+    queryFn: lookupList<Section>('/sections'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useRoomOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'rooms'],
+    queryFn: lookupList<Room>('/rooms'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useExamOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'exams'],
+    queryFn: lookupList<Exam>('/exams'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useExamTypeOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'exam-types'],
+    queryFn: lookupList<ExamType>('/exam-types'),
+    staleTime: LOOKUP_STALE,
+  });
+}
+
+export function useGradeScaleOptions() {
+  return useQuery({
+    queryKey: ['lookup', 'grade-scales'],
+    queryFn: lookupList<GradeScale>('/grade-scales'),
     staleTime: LOOKUP_STALE,
   });
 }

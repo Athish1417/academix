@@ -98,6 +98,11 @@ src/
   Students/Teachers have detail drawers; **Admissions** drives the application pipeline
   (review → approve/reject → enroll, plus cancel) with an enroll dialog that creates a
   Student. Shared CRUD/query/form helpers live in `src/modules/academics/`.
+- **Academic Operations (Phase 3)** — Sections, Rooms, Academic Years & Calendar, Exam
+  Types, Grade Scales (dynamic bands), Exams and Exam Schedules as CRUD tables. Three
+  interactive pages: **Timetable** (per-section weekly grid with conflict-aware slot creation),
+  **Attendance** (section+date marking sheet with bulk save and a status summary), and
+  **Marks & Reports** (marks-entry grid + report-card viewer with computed grades).
 - **403 / 404** — on-brand error pages.
 
 Testing: Vitest + React Testing Library (`npm run test`).

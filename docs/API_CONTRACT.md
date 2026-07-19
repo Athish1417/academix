@@ -230,3 +230,46 @@ tenant scoping, Bearer auth). Every list endpoint supports `page`, `page_size`, 
 
 ## Academics meta
 - `GET /academics/meta/enums` — auth. Returns `{ genders, program_levels, teacher_statuses, enrollment_statuses, parent_relationships, admission_statuses }` for client dropdowns.
+
+---
+
+# Academix API Contract — Phase 3 (Academic Operations)
+
+Shares the Phase 1 conventions. All list endpoints support `page`, `page_size`, `sort`, `search`
+plus the filters noted; all resources are soft-deletable.
+
+## Academic Calendar — `calendar:{read,create,update,delete}`
+- `GET/POST /academic-years`, `GET/PATCH/DELETE /academic-years/{id}` — `{ name, start_date, end_date, is_current }`. Setting `is_current` unsets it on all other years. 409 on duplicate name or `end_date < start_date`.
+- `GET/POST /terms`, `.../{id}` — `{ name, academic_year_id, start_date?, end_date?, term_order }`.
+- `GET/POST /calendar-events`, `.../{id}` — `{ title, description?, event_type, start_date, end_date?, is_holiday, academic_year_id? }`. Filters: `event_type`, `is_holiday`, `academic_year_id`. `event_type` ∈ holiday|exam|event|activity|meeting.
+
+## Rooms — `room:{read,create,update,delete}`
+- `GET/POST /rooms`, `.../{id}` — `{ name, code, building?, capacity?, room_type }`. Filter: `room_type` ∈ classroom|lab|hall|office. 409 duplicate code.
+
+## Sections — `section:{read,create,update,delete}`
+- `GET/POST /sections`, `.../{id}` — `{ name, code, capacity?, program_id, academic_year_id?, class_teacher_id?, room_id? }`. Filters: `program_id`, `academic_year_id`. 409 duplicate code; 422 on unknown FK. (Students gained an optional `section_id`.)
+
+## Timetable — `timetable:{read,create,update,delete}`
+- `GET/POST /timetable-slots`, `.../{id}` — `{ section_id, subject_id, teacher_id?, room_id?, academic_year_id?, day_of_week (0=Mon..6=Sun), start_time, end_time, label? }`.
+- Conflict validation: creating/updating a slot whose time overlaps an existing slot on the same day for the **same section, teacher, or room** returns **409 CONFLICT** with a message naming the collision.
+- Filters: `section_id`, `teacher_id`, `room_id`, `day_of_week`.
+
+## Attendance — `attendance:{read,create,update,delete}`
+- `GET /attendance` — filters `section_id`, `student_id`, `subject_id`, `attendance_date`, `status`.
+- `POST /attendance` — single record `{ student_id, attendance_date, status, section_id?, subject_id?, marked_by_teacher_id?, remarks? }`. 409 if a record for (student, date, subject) already exists.
+- `POST /attendance/bulk` — `{ section_id, attendance_date, subject_id?, marked_by_teacher_id?, entries:[{ student_id, status, remarks? }] }`. **Upserts** each entry (daily when `subject_id` is null; subject-wise otherwise). Returns the affected records.
+- `GET /attendance/summary` — filters `section_id`, `student_id`, `subject_id`, `date_from`, `date_to`. Returns `{ total, present, absent, late, excused, half_day }`.
+- `PATCH/DELETE /attendance/{id}`. `status` ∈ present|absent|late|excused|half_day.
+
+## Examinations — `exam:*` (exams/types/schedules/grade scales), `mark:*` (marks/reports)
+- `GET/POST /exam-types`, `.../{id}` — `{ name, code, description?, weightage? }`.
+- `GET/POST /grade-scales`, `.../{id}` — `{ name, code, description?, is_default, bands:[{ grade, min_percent, max_percent, grade_point? }] }`. Setting `is_default` unsets it elsewhere. PATCH `bands` replaces the whole set.
+- `GET/POST /exams`, `.../{id}` — `{ name, code, exam_type_id, academic_year_id?, term_id?, program_id?, grade_scale_id?, start_date?, end_date?, status }`. `status` ∈ draft|scheduled|ongoing|completed|published. Filters: `status`, `exam_type_id`, `academic_year_id`, `program_id`.
+- `GET/POST /exam-schedules`, `.../{id}` — `{ exam_id, section_id, subject_id, room_id?, exam_date?, start_time?, end_time?, max_marks, pass_marks }` (a subject sitting). Filters: `exam_id`, `section_id`, `subject_id`.
+- `GET /marks` — filters `exam_schedule_id`, `student_id`.
+- `POST /marks/bulk` — `{ exam_schedule_id, entries:[{ student_id, marks_obtained?, is_absent, remarks? }] }`. **Upserts** marks; each mark's `grade`/`grade_point` are **computed** from the exam's grade scale (or the institution default). 422 if `marks_obtained > max_marks`.
+- `DELETE /marks/{id}`.
+- `GET /marks/report/{exam_id}/{student_id}` — a **report card**: `{ exam_id, exam_name, student, subjects:[{ subject_name, max_marks, pass_marks, marks_obtained, grade, passed, ... }], total_max, total_obtained, percentage, overall_grade, result }` where `result` ∈ pass|fail|incomplete.
+
+## Operations meta
+- `GET /operations/meta/enums` — `{ attendance_statuses, days_of_week, exam_statuses, calendar_event_types, room_types }`.

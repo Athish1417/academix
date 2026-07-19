@@ -21,6 +21,7 @@ from app.schemas.academics import (
     SubjectBrief,
     TeacherBrief,
 )
+from app.schemas.operations import SectionBrief
 from app.schemas.admission import AdmissionOut
 from app.schemas.course import CourseOut
 from app.schemas.department import DepartmentOut
@@ -136,6 +137,11 @@ def serialize_student(student: Student) -> StudentOut:
     out.program = (
         ProgramBrief.model_validate(student.program)
         if student.program is not None
+        else None
+    )
+    out.section = (
+        SectionBrief.model_validate(student.section)
+        if student.section is not None
         else None
     )
     out.parents = [ParentBrief.model_validate(p) for p in student.parents]

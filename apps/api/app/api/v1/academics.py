@@ -13,11 +13,18 @@ from app.schemas.academics import (
     ProgramLevel,
     TeacherStatus,
 )
+from app.schemas.operations import (
+    AttendanceStatus,
+    CalendarEventType,
+    DayOfWeek,
+    ExamStatus,
+    RoomType,
+)
 
 router = APIRouter(tags=["academics"])
 
 
-def _values(enum_cls: type) -> list[str]:
+def _values(enum_cls: type) -> list:
     return [member.value for member in enum_cls]
 
 
@@ -33,5 +40,20 @@ async def academics_enums(
             "enrollment_statuses": _values(EnrollmentStatus),
             "parent_relationships": _values(ParentRelationship),
             "admission_statuses": _values(AdmissionStatus),
+        }
+    }
+
+
+@router.get("/operations/meta/enums")
+async def operations_enums(
+    current_user: User = Depends(get_current_active_user),
+) -> dict:
+    return {
+        "data": {
+            "attendance_statuses": _values(AttendanceStatus),
+            "days_of_week": _values(DayOfWeek),
+            "exam_statuses": _values(ExamStatus),
+            "calendar_event_types": _values(CalendarEventType),
+            "room_types": _values(RoomType),
         }
     }

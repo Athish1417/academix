@@ -9,10 +9,16 @@ import {
   BookOpen,
   Building2,
   UserSquare2,
-  Wallet,
   ClipboardList,
   Layers,
   Library,
+  Boxes,
+  DoorOpen,
+  CalendarClock,
+  CalendarDays,
+  FileText,
+  Award,
+  ListChecks,
 } from 'lucide-react';
 import { PATHS } from '@/routes/paths';
 import { PERMISSIONS } from './roles';
@@ -100,8 +106,82 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: BookOpen,
         permission: PERMISSIONS.courseRead,
       },
-      { label: 'Attendance', to: '/attendance', icon: CalendarCheck, comingSoon: true },
-      { label: 'Fees', to: '/fees', icon: Wallet, comingSoon: true },
+      {
+        label: 'Sections',
+        to: PATHS.sections,
+        icon: Boxes,
+        permission: PERMISSIONS.sectionRead,
+      },
+    ],
+  },
+  {
+    title: 'Operations',
+    items: [
+      {
+        label: 'Timetable',
+        to: PATHS.timetable,
+        icon: CalendarClock,
+        permission: PERMISSIONS.timetableRead,
+      },
+      {
+        label: 'Attendance',
+        to: PATHS.attendance,
+        icon: CalendarCheck,
+        permission: PERMISSIONS.attendanceRead,
+      },
+      {
+        label: 'Academic Calendar',
+        to: PATHS.calendarEvents,
+        icon: CalendarDays,
+        permission: PERMISSIONS.calendarRead,
+      },
+      {
+        label: 'Academic Years',
+        to: PATHS.academicYears,
+        icon: CalendarDays,
+        permission: PERMISSIONS.calendarRead,
+      },
+      {
+        label: 'Rooms',
+        to: PATHS.rooms,
+        icon: DoorOpen,
+        permission: PERMISSIONS.roomRead,
+      },
+    ],
+  },
+  {
+    title: 'Examinations',
+    items: [
+      {
+        label: 'Exams',
+        to: PATHS.exams,
+        icon: FileText,
+        permission: PERMISSIONS.examRead,
+      },
+      {
+        label: 'Exam Schedules',
+        to: PATHS.examSchedules,
+        icon: CalendarClock,
+        permission: PERMISSIONS.examRead,
+      },
+      {
+        label: 'Exam Types',
+        to: PATHS.examTypes,
+        icon: Library,
+        permission: PERMISSIONS.examRead,
+      },
+      {
+        label: 'Grade Scales',
+        to: PATHS.gradeScales,
+        icon: Award,
+        permission: PERMISSIONS.examRead,
+      },
+      {
+        label: 'Marks & Reports',
+        to: PATHS.marks,
+        icon: ListChecks,
+        permission: PERMISSIONS.markRead,
+      },
     ],
   },
   {

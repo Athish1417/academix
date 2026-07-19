@@ -90,6 +90,73 @@ const academicsRoutes = [
     () => import('@/modules/subjects/SubjectsListPage'),
     'SubjectsListPage',
   ),
+  // Phase 3 — Academic Operations
+  protectedPage(
+    PERMISSIONS.calendarRead,
+    PATHS.academicYears,
+    () => import('@/modules/academic-years/AcademicYearsListPage'),
+    'AcademicYearsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.calendarRead,
+    PATHS.calendarEvents,
+    () => import('@/modules/calendar/CalendarEventsListPage'),
+    'CalendarEventsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.roomRead,
+    PATHS.rooms,
+    () => import('@/modules/rooms/RoomsListPage'),
+    'RoomsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.sectionRead,
+    PATHS.sections,
+    () => import('@/modules/sections/SectionsListPage'),
+    'SectionsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.timetableRead,
+    PATHS.timetable,
+    () => import('@/modules/timetable/TimetablePage'),
+    'TimetablePage',
+  ),
+  protectedPage(
+    PERMISSIONS.attendanceRead,
+    PATHS.attendance,
+    () => import('@/modules/attendance/AttendancePage'),
+    'AttendancePage',
+  ),
+  protectedPage(
+    PERMISSIONS.examRead,
+    PATHS.examTypes,
+    () => import('@/modules/exam-types/ExamTypesListPage'),
+    'ExamTypesListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.examRead,
+    PATHS.gradeScales,
+    () => import('@/modules/grade-scales/GradeScalesListPage'),
+    'GradeScalesListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.examRead,
+    PATHS.exams,
+    () => import('@/modules/exams/ExamsListPage'),
+    'ExamsListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.examRead,
+    PATHS.examSchedules,
+    () => import('@/modules/exam-schedules/ExamSchedulesListPage'),
+    'ExamSchedulesListPage',
+  ),
+  protectedPage(
+    PERMISSIONS.markRead,
+    PATHS.marks,
+    () => import('@/modules/marks/MarksPage'),
+    'MarksPage',
+  ),
 ];
 
 export const router = createBrowserRouter([

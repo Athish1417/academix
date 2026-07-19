@@ -23,8 +23,8 @@ Pages ~95–110 · APIs ~380–430 · Tables ~90 · Roles 14 · Modules ~40.
 
 ## Phases
 1. **Foundation** — setup, theme, auth, RBAC, layout, sidebar, dashboard shell, DB core, user management. **✓ done**
-2. **Academics** — Students, Teachers, Parents, Admissions, Departments, Courses, Programs, Subjects, academic structure. **✓ done** (see [`PHASE2.md`](PHASE2.md)) **← current**
-3. Attendance, Timetable, Assignments, Examinations, Results, Certificates.
+2. **Academics** — Students, Teachers, Parents, Admissions, Departments, Courses, Programs, Subjects, academic structure. **✓ done** (see [`PHASE2.md`](PHASE2.md))
+3. **Academic Operations** — Attendance, Timetable, Examinations, Marks & Grades, Academic Calendar (sections, rooms). **✓ done** (see [`PHASE3.md`](PHASE3.md)) **← current**
 4. Library, Fees, Hostel, Transport, Inventory, Payroll, HR, Communication.
 5. Reports, Analytics, Notifications, Website, Parent/Student/Teacher portals.
 6. AI — OCR, prediction models, chatbot, insights, automation.

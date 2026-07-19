@@ -11,6 +11,7 @@ from app.core.pagination import PageParams
 from app.models.student import Student
 from app.repositories.parent_repo import ParentRepository
 from app.repositories.program_repo import ProgramRepository
+from app.repositories.section_repo import SectionRepository
 from app.repositories.student_repo import StudentRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.student import StudentCreate, StudentUpdate
@@ -23,6 +24,7 @@ class StudentService:
         self.db = db
         self.students = StudentRepository(db)
         self.programs = ProgramRepository(db)
+        self.sections = SectionRepository(db)
         self.parents = ParentRepository(db)
         self.users = UserRepository(db)
 
@@ -63,6 +65,7 @@ class StudentService:
         *,
         program_id: Optional[uuid.UUID],
         user_id: Optional[uuid.UUID],
+        section_id: Optional[uuid.UUID] = None,
         institution_id: uuid.UUID,
     ) -> None:
         if program_id is not None:
@@ -70,6 +73,12 @@ class StudentService:
                 raise ValidationException(
                     "Unknown program_id",
                     details=[{"field": "program_id", "message": "Unknown program id"}],
+                )
+        if section_id is not None:
+            if await self.sections.get(section_id, institution_id=institution_id) is None:
+                raise ValidationException(
+                    "Unknown section_id",
+                    details=[{"field": "section_id", "message": "Unknown section id"}],
                 )
         if user_id is not None:
             if await self.users.get(user_id, institution_id=institution_id) is None:
@@ -104,6 +113,7 @@ class StudentService:
         await self._validate_refs(
             program_id=payload.program_id,
             user_id=payload.user_id,
+            section_id=payload.section_id,
             institution_id=institution_id,
         )
         await self._validate_parents(payload.parent_ids, institution_id=institution_id)
@@ -122,6 +132,7 @@ class StudentService:
             admission_date=payload.admission_date,
             enrollment_status=payload.enrollment_status.value,
             program_id=payload.program_id,
+            section_id=payload.section_id,
             user_id=payload.user_id,
             institution_id=institution_id,
             created_by=actor_id,
@@ -158,6 +169,7 @@ class StudentService:
         await self._validate_refs(
             program_id=payload.program_id,
             user_id=payload.user_id,
+            section_id=payload.section_id,
             institution_id=institution_id,
         )
 
@@ -172,6 +184,7 @@ class StudentService:
             "address",
             "admission_date",
             "program_id",
+            "section_id",
             "user_id",
             "is_active",
         ):

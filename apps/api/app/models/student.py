@@ -21,6 +21,7 @@ from app.models.associations import student_parents
 if TYPE_CHECKING:
     from app.models.parent import Parent
     from app.models.program import Program
+    from app.models.section import Section
 
 
 class Student(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin, AuditMixin, TenantMixin):
@@ -52,9 +53,15 @@ class Student(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin, AuditMixin, Tena
     program_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("programs.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    section_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("sections.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
     program: Mapped["Program | None"] = relationship(
         "Program", foreign_keys=[program_id], lazy="selectin"
+    )
+    section: Mapped["Section | None"] = relationship(
+        "Section", foreign_keys=[section_id], lazy="selectin"
     )
     # Read-only view of linked parents; links are written via the service.
     parents: Mapped[list["Parent"]] = relationship(

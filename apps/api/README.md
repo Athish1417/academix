@@ -143,6 +143,22 @@ Each of the 8 resources exposes standard CRUD (`GET` list, `POST`, `GET/{id}`, `
 | Admissions | `/api/v1/admissions` | + `/review /approve /reject /cancel /enroll` (`admission:update`); enroll creates a Student |
 | Meta | `/api/v1/academics/meta/enums` | enum choices for client dropdowns |
 
+## Endpoints (Phase 3 — Academic Operations)
+
+Standard CRUD per resource plus the special endpoints below. See
+[`../../docs/API_CONTRACT.md`](../../docs/API_CONTRACT.md) for full shapes.
+
+| Area | Base path(s) | Permission | Notable |
+|---|---|---|---|
+| Academic calendar | `/academic-years`, `/terms`, `/calendar-events` | `calendar:*` | one current year at a time |
+| Rooms | `/rooms` | `room:*` | unique code; `room_type` enum |
+| Sections | `/sections` | `section:*` | class group; FK program/year/teacher/room |
+| Timetable | `/timetable-slots` | `timetable:*` | **409 on section/teacher/room conflict** |
+| Attendance | `/attendance`, `/attendance/bulk`, `/attendance/summary` | `attendance:*` | daily / subject-wise / teacher-wise; bulk upsert |
+| Exams | `/exam-types`, `/grade-scales`, `/exams`, `/exam-schedules` | `exam:*` | grade scale = bands; per-subject schedules |
+| Marks | `/marks`, `/marks/bulk`, `/marks/report/{exam}/{student}` | `mark:*` | grade computed from scale; report card |
+| Meta | `/operations/meta/enums` | auth | enum choices |
+
 ## RBAC
 
 - Passwords hashed with bcrypt.

@@ -75,6 +75,22 @@ for _resource, _plural in _ACADEMIC_RESOURCES:
         PERMISSION_CATALOG.append((_resource, _action, f"{_verb} {_plural}"))
 
 # --------------------------------------------------------------------------- #
+# Phase 3 academic operations: read/create/update/delete for each resource.
+# --------------------------------------------------------------------------- #
+_OPERATIONS_RESOURCES: list[tuple[str, str]] = [
+    ("attendance", "Attendance"),
+    ("timetable", "Timetable"),
+    ("room", "Rooms"),
+    ("section", "Sections"),
+    ("exam", "Exams"),
+    ("mark", "Marks"),
+    ("calendar", "Academic Calendar"),
+]
+for _resource, _plural in _OPERATIONS_RESOURCES:
+    for _action, _verb in _ACTION_VERBS.items():
+        PERMISSION_CATALOG.append((_resource, _action, f"{_verb} {_plural}"))
+
+# --------------------------------------------------------------------------- #
 # 14 system roles: name -> (label, description, [permission codes])
 # super_admin bypasses checks (is_super_admin) so it needs no explicit perms.
 # --------------------------------------------------------------------------- #
@@ -157,6 +173,35 @@ _grant_role(
         "parent:create",
     ],
 )
+
+# --------------------------------------------------------------------------- #
+# Phase 3 operations grants (additive).
+# --------------------------------------------------------------------------- #
+_OPERATIONS_READ: list[str] = [f"{res}:read" for res, _ in _OPERATIONS_RESOURCES]
+_OPERATIONS_FULL: list[str] = [
+    f"{res}:{action}" for res, _ in _OPERATIONS_RESOURCES for action in _ACTION_VERBS
+]
+
+_grant_role("principal", _OPERATIONS_READ)
+_grant_role("vice_principal", _OPERATIONS_READ)
+_grant_role("admin", _OPERATIONS_FULL)
+_grant_role(
+    "teacher",
+    [
+        "attendance:read",
+        "attendance:create",
+        "attendance:update",
+        "mark:read",
+        "mark:create",
+        "mark:update",
+        "timetable:read",
+        "exam:read",
+        "section:read",
+        "room:read",
+        "calendar:read",
+    ],
+)
+_grant_role("receptionist", ["calendar:read", "timetable:read"])
 
 
 async def _seed_permissions(db: AsyncSession) -> dict[str, Permission]:
