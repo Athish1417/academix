@@ -298,7 +298,7 @@ Shares the Phase 1 conventions. All list endpoints support `page`, `page_size`, 
 plus the filters noted; all resources are soft-deletable.
 
 ## Academic Calendar — `calendar:{read,create,update,delete}`
-- `GET/POST /academic-years`, `GET/PATCH/DELETE /academic-years/{id}` — `{ name, start_date, end_date, is_current }`. Setting `is_current` unsets it on all other years. 409 on duplicate name or `end_date < start_date`.
+- `GET/POST /academic-years`, `GET/PATCH/DELETE /academic-years/{id}` — `{ name, code?, description?, start_date, end_date, is_current }`. Setting `is_current` unsets it on all other years. 409 on duplicate name or `end_date < start_date`. List filters: `is_active`, `deleted` (soft-deleted only). Lifecycle: `POST /academic-years/{id}/restore` (`calendar:delete`), `POST .../activate`, `POST .../deactivate`, `POST .../set-current` (`calendar:update`). Deactivating clears `is_current`; `set-current` also reactivates.
 - `GET/POST /terms`, `.../{id}` — `{ name, academic_year_id, start_date?, end_date?, term_order }`.
 - `GET/POST /calendar-events`, `.../{id}` — `{ title, description?, event_type, start_date, end_date?, is_holiday, academic_year_id? }`. Filters: `event_type`, `is_holiday`, `academic_year_id`. `event_type` ∈ holiday|exam|event|activity|meeting.
 

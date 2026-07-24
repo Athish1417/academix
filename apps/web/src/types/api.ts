@@ -673,6 +673,8 @@ export interface GradeScaleBrief {
 export interface AcademicYear {
   id: string;
   name: string;
+  code: string | null;
+  description: string | null;
   start_date: string;
   end_date: string;
   is_current: boolean;
@@ -682,6 +684,8 @@ export interface AcademicYear {
 }
 export interface CreateAcademicYearRequest {
   name: string;
+  code?: string | null;
+  description?: string | null;
   start_date: string;
   end_date: string;
   is_current: boolean;
@@ -1044,6 +1048,8 @@ export interface ReportCard {
 /* ----- Phase 3 list params ----- */
 export interface AcademicYearListParams extends ListParams {
   is_active?: boolean;
+  /** List soft-deleted academic years only (for the restore flow). */
+  deleted?: boolean;
 }
 export interface TermListParams extends ListParams {
   academic_year_id?: string;

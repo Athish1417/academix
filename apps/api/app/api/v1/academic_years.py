@@ -26,6 +26,7 @@ router = APIRouter(prefix="/academic-years", tags=["academic-years"])
 async def list_academic_years(
     params: PageParams = Depends(),
     is_active: Optional[bool] = Query(None),
+    deleted: bool = Query(False, description="List soft-deleted academic years only"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("calendar:read")),
 ) -> dict:
@@ -33,6 +34,7 @@ async def list_academic_years(
         institution_id=current_user.institution_id,
         params=params,
         is_active=is_active,
+        deleted_only=deleted,
     )
     return {
         "data": [AcademicYearOut.model_validate(y) for y in years],
@@ -94,3 +96,61 @@ async def delete_academic_year(
         actor_id=current_user.id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{academic_year_id}/restore", response_model=DataResponse[AcademicYearOut])
+async def restore_academic_year(
+    academic_year_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("calendar:delete")),
+) -> dict:
+    year = await AcademicYearService(db).restore_year(
+        academic_year_id,
+        institution_id=current_user.institution_id,
+        actor_id=current_user.id,
+    )
+    return {"data": AcademicYearOut.model_validate(year)}
+
+
+@router.post("/{academic_year_id}/activate", response_model=DataResponse[AcademicYearOut])
+async def activate_academic_year(
+    academic_year_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("calendar:update")),
+) -> dict:
+    year = await AcademicYearService(db).set_active(
+        academic_year_id,
+        True,
+        institution_id=current_user.institution_id,
+        actor_id=current_user.id,
+    )
+    return {"data": AcademicYearOut.model_validate(year)}
+
+
+@router.post("/{academic_year_id}/deactivate", response_model=DataResponse[AcademicYearOut])
+async def deactivate_academic_year(
+    academic_year_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("calendar:update")),
+) -> dict:
+    year = await AcademicYearService(db).set_active(
+        academic_year_id,
+        False,
+        institution_id=current_user.institution_id,
+        actor_id=current_user.id,
+    )
+    return {"data": AcademicYearOut.model_validate(year)}
+
+
+@router.post("/{academic_year_id}/set-current", response_model=DataResponse[AcademicYearOut])
+async def set_current_academic_year(
+    academic_year_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("calendar:update")),
+) -> dict:
+    year = await AcademicYearService(db).set_current(
+        academic_year_id,
+        institution_id=current_user.institution_id,
+        actor_id=current_user.id,
+    )
+    return {"data": AcademicYearOut.model_validate(year)}

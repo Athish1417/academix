@@ -21,6 +21,8 @@ import type { AcademicYear } from '@/types/api';
 
 const schema = z.object({
   name: z.string().min(1, 'Name is required').max(80),
+  code: z.string().max(40).optional(),
+  description: z.string().max(500).optional(),
   start_date: z.string().min(1, 'Start date is required'),
   end_date: z.string().min(1, 'End date is required'),
   is_current: z.boolean(),
@@ -45,6 +47,8 @@ export function AcademicYearFormDialog({
   const defaultValues = useMemo<FormValues>(
     () => ({
       name: academicYear?.name ?? '',
+      code: academicYear?.code ?? '',
+      description: academicYear?.description ?? '',
       start_date: academicYear?.start_date ?? '',
       end_date: academicYear?.end_date ?? '',
       is_current: academicYear?.is_current ?? false,
@@ -70,6 +74,8 @@ export function AcademicYearFormDialog({
   const onSubmit = handleSubmit((values) => {
     const body = {
       name: values.name,
+      code: values.code || null,
+      description: values.description || null,
       start_date: values.start_date,
       end_date: values.end_date,
       is_current: values.is_current,
@@ -113,12 +119,32 @@ export function AcademicYearFormDialog({
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
-          <Field label="Name" htmlFor="name" error={errors.name?.message}>
-            <Input
-              id="name"
-              placeholder="2025 – 2026"
-              invalid={!!errors.name}
-              {...register('name')}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Name" htmlFor="name" error={errors.name?.message}>
+              <Input
+                id="name"
+                placeholder="2026-2027"
+                invalid={!!errors.name}
+                {...register('name')}
+              />
+            </Field>
+            <Field
+              label="Code"
+              htmlFor="code"
+              hint="Optional short code."
+              error={errors.code?.message}
+            >
+              <Input id="code" placeholder="AY-26" {...register('code')} />
+            </Field>
+          </div>
+
+          <Field label="Description" htmlFor="description">
+            <textarea
+              id="description"
+              rows={2}
+              placeholder="Optional summary…"
+              className="flex w-full rounded-lg border border-border bg-transparent px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+              {...register('description')}
             />
           </Field>
 

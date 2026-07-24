@@ -13,6 +13,8 @@ class AcademicYearOut(BaseModel):
 
     id: uuid.UUID
     name: str
+    code: Optional[str] = None
+    description: Optional[str] = None
     start_date: date
     end_date: date
     is_current: bool
@@ -23,6 +25,8 @@ class AcademicYearOut(BaseModel):
 
 class AcademicYearCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=80)
+    code: Optional[str] = Field(None, max_length=40)
+    description: Optional[str] = Field(None, max_length=500)
     start_date: date
     end_date: date
     is_current: bool = False
@@ -30,6 +34,8 @@ class AcademicYearCreate(BaseModel):
 
 class AcademicYearUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=80)
+    code: Optional[str] = Field(None, max_length=40)
+    description: Optional[str] = Field(None, max_length=500)
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     is_current: Optional[bool] = None

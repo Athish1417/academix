@@ -275,6 +275,8 @@ _grant_role("teacher", _TEACHER_OPERATIONS)
 # Class teacher additionally owns their section's attendance/marks (same verbs).
 _grant_role("class_teacher", _TEACHER_OPERATIONS)
 _grant_role("receptionist", ["calendar:read", "timetable:read"])
+# Principal manages the academic calendar & academic years (create/update/delete).
+_grant_role("principal", ["calendar:create", "calendar:update", "calendar:delete"])
 
 # --------------------------------------------------------------------------- #
 # Phase 4 administration & finance grants (additive).

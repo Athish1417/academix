@@ -25,6 +25,8 @@ class AcademicYear(
     )
 
     name: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
+    code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date] = mapped_column(Date, nullable=False)
     is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

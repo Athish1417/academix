@@ -75,10 +75,13 @@ Added by the Phase 3 seeder (each resource gets `read`, `create`, `update`, `del
 
 | Role | Added grants |
 |---|---|
-| `principal`, `hod` | read on all 7 operations resources |
+| `principal`, `vice_principal`, `hod` | read on all 7 operations resources |
 | `academic_dean` | full CRUD on all 7 operations resources |
-| `teacher` | `attendance:read/create/update`, `mark:read/create/update`, `timetable:read`, `exam:read`, `section:read`, `room:read`, `calendar:read` |
+| `principal` | additionally `calendar:create/update/delete` — manages the academic calendar & **Academic Years** |
+| `teacher`, `class_teacher` | `attendance:read/create/update`, `mark:read/create/update`, `timetable:read`, `exam:read`, `section:read`, `room:read`, `calendar:read` |
 | `receptionist` | `calendar:read`, `timetable:read` |
+
+> **Academic Years** are governed by the `calendar` resource. Management (create/update/delete/restore/activate/deactivate/set-current) is available to **Chairman** (implicit), **Academic Dean**, and **Principal**; **HOD** (and Vice Principal) are read-only; Students, Parents and Teachers cannot manage them.
 
 ## Phase 4 permission catalog (Administration & Finance)
 
