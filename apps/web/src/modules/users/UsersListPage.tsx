@@ -5,6 +5,7 @@ import {
   Plus,
   KeyRound,
   Power,
+  RotateCcw,
   Search,
   Trash2,
   UserCog,
@@ -37,7 +38,14 @@ import { toast } from '@/components/ui/toaster';
 import { UserFormDialog } from './UserFormDialog';
 import { UserDetailDrawer } from './UserDetailDrawer';
 import { ResetPasswordDialog } from './ResetPasswordDialog';
-import { useUsers, useUpdateUser, useDeleteUser } from './hooks';
+import {
+  useUsers,
+  useDeleteUser,
+  useSetUserActive,
+  useRestoreUser,
+  useRoles,
+} from './hooks';
+import { useDepartmentOptions } from '@/modules/academics/lookups';
 import { useDebounce } from '@/hooks/useDebounce';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useAuth } from '@/hooks/useAuth';
@@ -46,7 +54,9 @@ import { getErrorMessage } from '@/utils/guards';
 import { formatRelativeTime } from '@/utils/format';
 import type { User, UserListParams } from '@/types/api';
 
-type ActiveFilter = 'all' | 'active' | 'inactive';
+type StatusFilter = 'all' | 'active' | 'inactive' | 'deleted';
+
+const ALL = '__all__';
 
 export function UsersListPage() {
   const { has } = usePermissions();
@@ -55,7 +65,9 @@ export function UsersListPage() {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<string | undefined>('-created_at');
   const [searchInput, setSearchInput] = useState('');
-  const [activeFilter, setActiveFilter] = useState<ActiveFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [roleFilter, setRoleFilter] = useState<string>(ALL);
+  const [deptFilter, setDeptFilter] = useState<string>(ALL);
   const search = useDebounce(searchInput, 350);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -65,20 +77,32 @@ export function UsersListPage() {
   const [resetUser, setResetUser] = useState<User | null>(null);
   const [deleteUser, setDeleteUser] = useState<User | null>(null);
 
+  const deletedView = statusFilter === 'deleted';
+
   const params = useMemo<UserListParams>(
     () => ({
       page,
       page_size: 10,
       sort,
       search: search || undefined,
+      role: roleFilter === ALL ? undefined : roleFilter,
+      department_id: deptFilter === ALL ? undefined : deptFilter,
       is_active:
-        activeFilter === 'all' ? undefined : activeFilter === 'active',
+        statusFilter === 'active'
+          ? true
+          : statusFilter === 'inactive'
+            ? false
+            : undefined,
+      deleted: deletedView || undefined,
     }),
-    [page, sort, search, activeFilter],
+    [page, sort, search, roleFilter, deptFilter, statusFilter, deletedView],
   );
 
   const { data, isLoading, isFetching } = useUsers(params);
-  const updateUser = useUpdateUser();
+  const rolesQuery = useRoles();
+  const deptQuery = useDepartmentOptions();
+  const setActive = useSetUserActive();
+  const restoreMutation = useRestoreUser();
   const deleteMutation = useDeleteUser();
 
   const canCreate = has(PERMISSIONS.userCreate);
@@ -99,17 +123,23 @@ export function UsersListPage() {
   };
 
   const toggleActive = (user: User) => {
-    updateUser.mutate(
-      { id: user.id, body: { is_active: !user.is_active } },
+    setActive.mutate(
+      { id: user.id, active: !user.is_active },
       {
         onSuccess: () =>
-          toast.success(
-            user.is_active ? 'User deactivated' : 'User activated',
-          ),
+          toast.success(user.is_active ? 'User deactivated' : 'User activated'),
         onError: (err) =>
           toast.error('Update failed', { description: getErrorMessage(err) }),
       },
     );
+  };
+
+  const restore = (user: User) => {
+    restoreMutation.mutate(user.id, {
+      onSuccess: () => toast.success('User restored'),
+      onError: (err) =>
+        toast.error('Restore failed', { description: getErrorMessage(err) }),
+    });
   };
 
   const confirmDelete = () => {
@@ -131,7 +161,7 @@ export function UsersListPage() {
       sortKey: 'full_name',
       cell: (u) => (
         <div className="flex items-center gap-3">
-          <UserAvatar name={u.full_name} src={u.avatar_url} />
+          <UserAvatar name={u.full_name} src={u.profile_photo ?? u.avatar_url} />
           <div className="min-w-0">
             <p className="truncate font-medium text-foreground">
               {u.full_name}
@@ -161,16 +191,31 @@ export function UsersListPage() {
       ),
     },
     {
+      id: 'department',
+      header: 'Department',
+      cell: (u) => (
+        <span className="text-sm text-muted-foreground">
+          {u.department?.name ?? '—'}
+        </span>
+      ),
+    },
+    {
       id: 'status',
       header: 'Status',
-      cell: (u) => (
-        <Badge variant={u.is_active ? 'success' : 'secondary'}>
-          <span
-            className={`size-1.5 rounded-full ${u.is_active ? 'bg-success' : 'bg-muted-foreground'}`}
-          />
-          {u.is_active ? 'Active' : 'Inactive'}
-        </Badge>
-      ),
+      cell: (u) =>
+        deletedView ? (
+          <Badge variant="secondary">
+            <span className="size-1.5 rounded-full bg-destructive" />
+            Deleted
+          </Badge>
+        ) : (
+          <Badge variant={u.is_active ? 'success' : 'secondary'}>
+            <span
+              className={`size-1.5 rounded-full ${u.is_active ? 'bg-success' : 'bg-muted-foreground'}`}
+            />
+            {u.is_active ? 'Active' : 'Inactive'}
+          </Badge>
+        ),
     },
     {
       id: 'last_login',
@@ -196,37 +241,53 @@ export function UsersListPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => openDetail(u)}>
-                <UserCog />
-                View details
-              </DropdownMenuItem>
-              {canUpdate && (
+              {deletedView ? (
+                canDelete ? (
+                  <DropdownMenuItem onSelect={() => restore(u)}>
+                    <RotateCcw />
+                    Restore user
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem disabled>No actions</DropdownMenuItem>
+                )
+              ) : (
                 <>
-                  <DropdownMenuItem onSelect={() => openEdit(u)}>
-                    <Pencil />
-                    Edit
+                  <DropdownMenuItem onSelect={() => openDetail(u)}>
+                    <UserCog />
+                    View details
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setResetUser(u)}>
-                    <KeyRound />
-                    Reset password
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => toggleActive(u)}>
-                    <Power />
-                    {u.is_active ? 'Deactivate' : 'Activate'}
-                  </DropdownMenuItem>
-                </>
-              )}
-              {canDelete && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    destructive
-                    disabled={u.id === current?.id}
-                    onSelect={() => setDeleteUser(u)}
-                  >
-                    <Trash2 />
-                    Delete
-                  </DropdownMenuItem>
+                  {canUpdate && (
+                    <>
+                      <DropdownMenuItem onSelect={() => openEdit(u)}>
+                        <Pencil />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setResetUser(u)}>
+                        <KeyRound />
+                        Reset password
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        disabled={u.id === current?.id}
+                        onSelect={() => toggleActive(u)}
+                      >
+                        <Power />
+                        {u.is_active ? 'Deactivate' : 'Activate'}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  {canDelete && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        destructive
+                        disabled={u.id === current?.id}
+                        onSelect={() => setDeleteUser(u)}
+                      >
+                        <Trash2 />
+                        Delete
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </>
               )}
             </DropdownMenuContent>
@@ -236,7 +297,13 @@ export function UsersListPage() {
     },
   ];
 
-  const hasFilters = !!search || activeFilter !== 'all';
+  const hasFilters =
+    !!search ||
+    statusFilter !== 'all' ||
+    roleFilter !== ALL ||
+    deptFilter !== ALL;
+
+  const resetPage = () => setPage(1);
 
   return (
     <div className="space-y-6">
@@ -254,32 +321,71 @@ export function UsersListPage() {
       />
 
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="sm:max-w-xs sm:flex-1">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="lg:max-w-xs lg:flex-1">
           <Input
             placeholder="Search by name or email…"
             leftIcon={<Search />}
             value={searchInput}
             onChange={(e) => {
               setSearchInput(e.target.value);
-              setPage(1);
+              resetPage();
             }}
           />
         </div>
         <Select
-          value={activeFilter}
-          onValueChange={(v: ActiveFilter) => {
-            setActiveFilter(v);
-            setPage(1);
+          value={roleFilter}
+          onValueChange={(v) => {
+            setRoleFilter(v);
+            resetPage();
           }}
         >
-          <SelectTrigger className="sm:w-44">
+          <SelectTrigger className="lg:w-44">
+            <SelectValue placeholder="Role" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All roles</SelectItem>
+            {(rolesQuery.data?.items ?? []).map((r) => (
+              <SelectItem key={r.id} value={r.name}>
+                {r.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={deptFilter}
+          onValueChange={(v) => {
+            setDeptFilter(v);
+            resetPage();
+          }}
+        >
+          <SelectTrigger className="lg:w-48">
+            <SelectValue placeholder="Department" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All departments</SelectItem>
+            {(deptQuery.data ?? []).map((d) => (
+              <SelectItem key={d.id} value={d.id}>
+                {d.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={statusFilter}
+          onValueChange={(v: StatusFilter) => {
+            setStatusFilter(v);
+            resetPage();
+          }}
+        >
+          <SelectTrigger className="lg:w-44">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
             <SelectItem value="active">Active</SelectItem>
             <SelectItem value="inactive">Inactive</SelectItem>
+            <SelectItem value="deleted">Deleted</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -292,20 +398,28 @@ export function UsersListPage() {
         sort={sort}
         onSortChange={(s) => {
           setSort(s);
-          setPage(1);
+          resetPage();
         }}
         onPageChange={setPage}
         rowKey={(u) => u.id}
-        onRowClick={openDetail}
+        onRowClick={deletedView ? undefined : openDetail}
         skeletonRows={6}
         empty={
           <EmptyState
             icon={UsersIcon}
-            title={hasFilters ? 'No matching users' : 'No users yet'}
+            title={
+              deletedView
+                ? 'No deleted users'
+                : hasFilters
+                  ? 'No matching users'
+                  : 'No users yet'
+            }
             description={
-              hasFilters
-                ? 'Try adjusting your search or filters.'
-                : 'Get started by inviting your first team member.'
+              deletedView
+                ? 'Deleted users will appear here and can be restored.'
+                : hasFilters
+                  ? 'Try adjusting your search or filters.'
+                  : 'Get started by inviting your first team member.'
             }
             action={
               canCreate && !hasFilters ? (
@@ -320,11 +434,7 @@ export function UsersListPage() {
       />
 
       {/* Dialogs & drawers */}
-      <UserFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        user={editing}
-      />
+      <UserFormDialog open={formOpen} onOpenChange={setFormOpen} user={editing} />
       <ResetPasswordDialog
         open={!!resetUser}
         onOpenChange={(o) => !o && setResetUser(null)}
@@ -346,8 +456,8 @@ export function UsersListPage() {
             <span className="font-medium text-foreground">
               {deleteUser?.full_name}
             </span>{' '}
-            from your institution. This action can be reversed by an
-            administrator.
+            from your institution. You can restore them later from the Deleted
+            filter.
           </>
         }
         confirmLabel="Delete"

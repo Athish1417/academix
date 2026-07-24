@@ -107,6 +107,113 @@ async def test_department_delete_blocked_with_dependents(
     assert resp.json()["error"]["code"] == "CONFLICT"
 
 
+async def _make_department(client: AsyncClient, headers: dict, name: str) -> dict:
+    resp = await client.post(
+        "/api/v1/departments",
+        headers=headers,
+        json={"name": name, "code": f"D{uuid.uuid4().hex[:6]}"},
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()["data"]
+
+
+async def _teacher_role_id(client: AsyncClient, headers: dict) -> str:
+    resp = await client.get("/api/v1/roles?page_size=100", headers=headers)
+    return next(r["id"] for r in resp.json()["data"] if r["name"] == "teacher")
+
+
+@pytest.mark.asyncio
+async def test_department_duplicate_name_conflict(
+    client: AsyncClient, auth_headers: dict
+) -> None:
+    name = f"Physics {uuid.uuid4().hex[:5]}"
+    await _make_department(client, auth_headers, name)
+    dup = await client.post(
+        "/api/v1/departments",
+        headers=auth_headers,
+        json={"name": name, "code": f"P{uuid.uuid4().hex[:6]}"},
+    )
+    assert dup.status_code == 409
+    assert dup.json()["error"]["code"] == "CONFLICT"
+
+
+@pytest.mark.asyncio
+async def test_department_activate_deactivate(
+    client: AsyncClient, auth_headers: dict
+) -> None:
+    dept = await _make_department(client, auth_headers, f"Chem {uuid.uuid4().hex[:5]}")
+    did = dept["id"]
+
+    off = await client.post(f"/api/v1/departments/{did}/deactivate", headers=auth_headers)
+    assert off.status_code == 200
+    assert off.json()["data"]["is_active"] is False
+
+    on = await client.post(f"/api/v1/departments/{did}/activate", headers=auth_headers)
+    assert on.status_code == 200
+    assert on.json()["data"]["is_active"] is True
+
+
+@pytest.mark.asyncio
+async def test_department_soft_delete_then_restore(
+    client: AsyncClient, auth_headers: dict
+) -> None:
+    dept = await _make_department(client, auth_headers, f"Bio {uuid.uuid4().hex[:5]}")
+    did = dept["id"]
+
+    assert (await client.delete(f"/api/v1/departments/{did}", headers=auth_headers)).status_code == 204
+    # Hidden from default listing, visible under deleted listing.
+    default = await client.get("/api/v1/departments?page_size=100", headers=auth_headers)
+    assert did not in {d["id"] for d in default.json()["data"]}
+    deleted = await client.get(
+        "/api/v1/departments?deleted=true&page_size=100", headers=auth_headers
+    )
+    assert did in {d["id"] for d in deleted.json()["data"]}
+
+    restore = await client.post(f"/api/v1/departments/{did}/restore", headers=auth_headers)
+    assert restore.status_code == 200
+    assert restore.json()["data"]["is_active"] is True
+    assert (await client.get(f"/api/v1/departments/{did}", headers=auth_headers)).status_code == 200
+
+    again = await client.post(f"/api/v1/departments/{did}/restore", headers=auth_headers)
+    assert again.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_department_delete_blocked_by_active_user_then_force(
+    client: AsyncClient, auth_headers: dict
+) -> None:
+    dept = await _make_department(client, auth_headers, f"Admin {uuid.uuid4().hex[:5]}")
+    did = dept["id"]
+    role_id = await _teacher_role_id(client, auth_headers)
+    created = await client.post(
+        "/api/v1/users",
+        headers=auth_headers,
+        json={
+            "email": f"deptuser_{uuid.uuid4().hex[:8]}@school.edu",
+            "first_name": "Dept",
+            "last_name": "User",
+            "password": "Password123",
+            "role_ids": [role_id],
+            "department_id": did,
+        },
+    )
+    assert created.status_code == 201, created.text
+    user_id = created.json()["data"]["id"]
+
+    # Blocked while an active user is assigned.
+    blocked = await client.delete(f"/api/v1/departments/{did}", headers=auth_headers)
+    assert blocked.status_code == 409
+    assert "active user" in blocked.json()["error"]["message"].lower()
+
+    # Force delete unlinks the user and removes the department.
+    forced = await client.delete(
+        f"/api/v1/departments/{did}?force=true", headers=auth_headers
+    )
+    assert forced.status_code == 204
+    user = await client.get(f"/api/v1/users/{user_id}", headers=auth_headers)
+    assert user.json()["data"]["department_id"] is None
+
+
 @pytest.mark.asyncio
 async def test_department_invalid_head_teacher(
     client: AsyncClient, auth_headers: dict

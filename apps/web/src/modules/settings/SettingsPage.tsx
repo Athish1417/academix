@@ -95,7 +95,7 @@ export function SettingsPage() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {user?.is_super_admin && <Badge variant="info">Super admin</Badge>}
+              {user?.is_super_admin && <Badge variant="info">Full Access</Badge>}
               {user?.roles.map((r) => (
                 <Badge key={r.id} variant="outline">
                   {r.label}

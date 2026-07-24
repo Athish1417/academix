@@ -49,7 +49,7 @@ Interactive docs: `http://127.0.0.1:8000/docs`.
 ### Seeded login (dev only — change on first deploy)
 
 ```
-email:    super_admin@academix.dev
+email:    chairman@academix.dev
 password: Academix@123
 ```
 

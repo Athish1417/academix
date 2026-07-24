@@ -22,3 +22,13 @@ class DepartmentRepository(BaseRepository[Department]):
             Department.deleted_at.is_(None),
         )
         return (await self.db.execute(stmt)).scalars().first()
+
+    async def get_by_name(
+        self, name: str, *, institution_id: uuid.UUID
+    ) -> Optional[Department]:
+        stmt = select(Department).where(
+            func.lower(Department.name) == name.lower(),
+            Department.institution_id == institution_id,
+            Department.deleted_at.is_(None),
+        )
+        return (await self.db.execute(stmt)).scalars().first()

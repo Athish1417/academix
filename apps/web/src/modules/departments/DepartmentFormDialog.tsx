@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -30,6 +30,30 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+const STOPWORDS = new Set(['and', 'of', 'the', 'for', 'in', '&']);
+
+/**
+ * Suggest a department code from its name.
+ * Single word -> first 4 letters (Mathematics -> MATH); multiple words ->
+ * initials (Artificial Intelligence -> AI). Always editable by the user.
+ */
+export function suggestCode(name: string): string {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w && !STOPWORDS.has(w.toLowerCase()));
+  if (words.length === 0) return '';
+  if (words.length === 1) {
+    return words[0].replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase();
+  }
+  return words
+    .map((w) => w[0])
+    .join('')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 6)
+    .toUpperCase();
+}
+
 export function DepartmentFormDialog({
   open,
   onOpenChange,
@@ -43,6 +67,8 @@ export function DepartmentFormDialog({
   const createMut = useCreateDepartment();
   const updateMut = useUpdateDepartment();
   const teachers = useTeacherOptions();
+  // Once the user edits the code manually, stop auto-suggesting.
+  const [codeTouched, setCodeTouched] = useState(false);
 
   const teacherOptions = useMemo(
     () =>
@@ -69,13 +95,27 @@ export function DepartmentFormDialog({
     handleSubmit,
     control,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues });
 
   useEffect(() => {
-    if (open) reset(defaultValues);
+    if (open) {
+      reset(defaultValues);
+      setCodeTouched(false);
+    }
   }, [open, defaultValues, reset]);
 
+  // Auto-suggest the code from the name while creating (until manually edited).
+  const nameValue = watch('name');
+  useEffect(() => {
+    if (open && !isEdit && !codeTouched) {
+      setValue('code', suggestCode(nameValue ?? ''));
+    }
+  }, [nameValue, open, isEdit, codeTouched, setValue]);
+
+  const codeReg = register('code');
   const pending = createMut.isPending || updateMut.isPending;
 
   const onSubmit = handleSubmit((values) => {
@@ -128,17 +168,26 @@ export function DepartmentFormDialog({
             <Field label="Name" htmlFor="name" error={errors.name?.message}>
               <Input
                 id="name"
-                placeholder="Science"
+                placeholder="Computer Science"
                 invalid={!!errors.name}
                 {...register('name')}
               />
             </Field>
-            <Field label="Code" htmlFor="code" error={errors.code?.message}>
+            <Field
+              label="Code"
+              htmlFor="code"
+              error={errors.code?.message}
+              hint={isEdit ? undefined : 'Auto-suggested — edit if needed.'}
+            >
               <Input
                 id="code"
-                placeholder="SCI"
+                placeholder="CS"
                 invalid={!!errors.code}
-                {...register('code')}
+                {...codeReg}
+                onChange={(e) => {
+                  codeReg.onChange(e);
+                  setCodeTouched(true);
+                }}
               />
             </Field>
           </div>

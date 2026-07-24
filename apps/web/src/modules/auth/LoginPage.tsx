@@ -36,7 +36,7 @@ export function LoginPage() {
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      email: 'super_admin@academix.dev',
+      email: 'chairman@academix.dev',
       password: '',
     },
   });
@@ -163,7 +163,7 @@ export function LoginPage() {
       >
         <p className="font-medium text-foreground">Dev seed login</p>
         <p className="mt-1 text-muted-foreground">
-          <span className="font-mono">super_admin@academix.dev</span> ·{' '}
+          <span className="font-mono">chairman@academix.dev</span> ·{' '}
           <span className="font-mono">Academix@123</span>
         </p>
       </div>

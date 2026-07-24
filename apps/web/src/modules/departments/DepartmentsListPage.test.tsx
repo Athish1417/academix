@@ -24,7 +24,11 @@ vi.mock('./hooks', () => ({
     isLoading: false,
     isFetching: false,
   }),
+  useDepartment: () => ({ data: undefined }),
   useDeleteDepartment: () => ({ mutate: vi.fn(), isPending: false }),
+  useForceDeleteDepartment: () => ({ mutate: vi.fn(), isPending: false }),
+  useSetDepartmentActive: () => ({ mutate: vi.fn(), isPending: false }),
+  useRestoreDepartment: () => ({ mutate: vi.fn(), isPending: false }),
   useCreateDepartment: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateDepartment: () => ({ mutate: vi.fn(), isPending: false }),
 }));

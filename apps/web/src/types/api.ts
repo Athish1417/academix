@@ -51,16 +51,44 @@ export interface RoleRef {
   label: string;
 }
 
+/** Account lifecycle status. */
+export type UserStatus = 'active' | 'inactive' | 'suspended';
+
+/** Compact institution reference embedded on the login / `/me` response. */
+export interface InstitutionRef {
+  id: string;
+  name: string;
+  code: string | null;
+  logo: string | null;
+}
+
 export interface User {
   id: string;
   email: string;
   full_name: string;
+  first_name: string | null;
+  last_name: string | null;
+  official_email: string | null;
+  personal_email: string | null;
   phone: string | null;
+  employee_id: string | null;
+  student_registration_number: string | null;
+  gender: Gender | null;
+  date_of_birth: string | null;
+  address: string | null;
   avatar_url: string | null;
+  profile_photo: string | null;
+  status: UserStatus;
+  email_verified: boolean;
   is_active: boolean;
   is_super_admin: boolean;
+  /** Primary role (single); `roles` carries the full RBAC set. */
+  role: RoleRef | null;
   roles: RoleRef[];
   permissions: string[];
+  department_id: string | null;
+  department: DepartmentBrief | null;
+  institution: InstitutionRef | null;
   last_login_at: string | null;
   created_at: string;
   updated_at: string;
@@ -105,18 +133,42 @@ export interface TokenBundle {
 
 export interface CreateUserRequest {
   email: string;
-  full_name: string;
+  full_name?: string;
+  first_name?: string | null;
+  last_name?: string | null;
   password: string;
   phone?: string;
+  official_email?: string | null;
+  personal_email?: string | null;
+  employee_id?: string | null;
+  student_registration_number?: string | null;
+  gender?: Gender | null;
+  date_of_birth?: string | null;
+  address?: string | null;
+  profile_photo?: string | null;
+  status?: UserStatus;
   role_ids: string[];
+  department_id?: string | null;
   is_active: boolean;
 }
 
 export interface UpdateUserRequest {
   full_name?: string;
+  first_name?: string | null;
+  last_name?: string | null;
   phone?: string | null;
+  official_email?: string | null;
+  personal_email?: string | null;
+  employee_id?: string | null;
+  student_registration_number?: string | null;
+  gender?: Gender | null;
+  date_of_birth?: string | null;
+  address?: string | null;
+  profile_photo?: string | null;
+  status?: UserStatus;
   is_active?: boolean;
   role_ids?: string[];
+  department_id?: string | null;
 }
 
 export interface ResetPasswordRequest {
@@ -150,6 +202,22 @@ export interface ListParams {
 export interface UserListParams extends ListParams {
   role?: string;
   is_active?: boolean;
+  department_id?: string;
+  /** List soft-deleted users only (for the restore flow). */
+  deleted?: boolean;
+}
+
+/** Self-service profile edit — personal info only (mirrors backend ProfileUpdate). */
+export interface ProfileUpdateRequest {
+  first_name?: string | null;
+  last_name?: string | null;
+  full_name?: string;
+  phone?: string | null;
+  personal_email?: string | null;
+  gender?: Gender | null;
+  date_of_birth?: string | null;
+  address?: string | null;
+  profile_photo?: string | null;
 }
 
 /* =========================================================================
@@ -487,6 +555,8 @@ export interface AdmissionEnrollRequest {
 /* ----- Academics list params ----- */
 export interface DepartmentListParams extends ListParams {
   is_active?: boolean;
+  /** List soft-deleted departments only (for the restore flow). */
+  deleted?: boolean;
 }
 export interface ProgramListParams extends ListParams {
   level?: ProgramLevel;

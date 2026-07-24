@@ -27,13 +27,20 @@ class BaseRepository(Generic[ModelType]):
         return hasattr(self.model, attr)
 
     def _base_select(
-        self, institution_id: Optional[uuid.UUID], include_deleted: bool
+        self,
+        institution_id: Optional[uuid.UUID],
+        include_deleted: bool,
+        deleted_only: bool = False,
     ) -> Select:
         stmt = select(self.model)
         if institution_id is not None and self._has("institution_id"):
             stmt = stmt.where(self.model.institution_id == institution_id)
-        if not include_deleted and self._has("deleted_at"):
-            stmt = stmt.where(self.model.deleted_at.is_(None))
+        if self._has("deleted_at"):
+            if deleted_only:
+                # Surface only soft-deleted rows (for restore flows).
+                stmt = stmt.where(self.model.deleted_at.is_not(None))
+            elif not include_deleted:
+                stmt = stmt.where(self.model.deleted_at.is_(None))
         return stmt
 
     def _apply_sort(self, stmt: Select, sort: Optional[str]) -> Select:
@@ -73,8 +80,9 @@ class BaseRepository(Generic[ModelType]):
         offset: int = 0,
         limit: int = 20,
         include_deleted: bool = False,
+        deleted_only: bool = False,
     ) -> tuple[Sequence[ModelType], int]:
-        stmt = self._base_select(institution_id, include_deleted)
+        stmt = self._base_select(institution_id, include_deleted, deleted_only)
         stmt = self._apply_filters(stmt, filters)
         stmt = self._apply_search(stmt, search, search_fields)
 

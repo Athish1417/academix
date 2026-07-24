@@ -37,6 +37,7 @@ from app.api.v1 import (
     library,
     marks,
     parents,
+    profile,
     programs,
     publishers,
     purchase_records,
@@ -59,6 +60,7 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
+api_router.include_router(profile.router)
 api_router.include_router(users.router)
 api_router.include_router(roles.router)
 

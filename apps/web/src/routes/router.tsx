@@ -223,6 +223,14 @@ export const router = createBrowserRouter([
               'DashboardPage',
             ),
           },
+          {
+            // Self-service profile — available to any authenticated user.
+            path: PATHS.profile,
+            element: lazyPage(
+              () => import('@/modules/profile/ProfilePage'),
+              'ProfilePage',
+            ),
+          },
         ],
       },
     ],

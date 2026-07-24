@@ -14,6 +14,7 @@ from app.repositories.department_repo import DepartmentRepository
 from app.repositories.program_repo import ProgramRepository
 from app.repositories.subject_repo import SubjectRepository
 from app.repositories.teacher_repo import TeacherRepository
+from app.repositories.user_repo import UserRepository
 from app.schemas.department import DepartmentCreate, DepartmentUpdate
 
 _SEARCH_FIELDS = ("name", "code")
@@ -26,6 +27,7 @@ class DepartmentService:
         self.teachers = TeacherRepository(db)
         self.subjects = SubjectRepository(db)
         self.programs = ProgramRepository(db)
+        self.users = UserRepository(db)
 
     async def list_departments(
         self,
@@ -33,6 +35,7 @@ class DepartmentService:
         institution_id: uuid.UUID,
         params: PageParams,
         is_active: Optional[bool] = None,
+        deleted_only: bool = False,
     ) -> tuple[list[Department], int]:
         rows, total = await self.departments.list_and_count(
             institution_id=institution_id,
@@ -42,6 +45,7 @@ class DepartmentService:
             sort=params.sort,
             offset=params.offset,
             limit=params.limit,
+            deleted_only=deleted_only,
         )
         return list(rows), total
 
@@ -83,11 +87,14 @@ class DepartmentService:
         institution_id: uuid.UUID,
         actor_id: uuid.UUID,
     ) -> Department:
-        existing = await self.departments.get_by_code(
+        if await self.departments.get_by_code(
             payload.code, institution_id=institution_id
-        )
-        if existing is not None:
+        ) is not None:
             raise ConflictException("A department with this code already exists")
+        if await self.departments.get_by_name(
+            payload.name, institution_id=institution_id
+        ) is not None:
+            raise ConflictException("A department with this name already exists")
         await self._validate_head_teacher(
             payload.head_teacher_id, institution_id=institution_id
         )
@@ -123,7 +130,14 @@ class DepartmentService:
             if clash is not None:
                 raise ConflictException("A department with this code already exists")
             department.code = payload.code
-        if payload.name is not None:
+        if payload.name is not None and payload.name.lower() != department.name.lower():
+            clash = await self.departments.get_by_name(
+                payload.name, institution_id=institution_id
+            )
+            if clash is not None and clash.id != department.id:
+                raise ConflictException("A department with this name already exists")
+            department.name = payload.name
+        elif payload.name is not None:
             department.name = payload.name
         if payload.description is not None:
             department.description = payload.description
@@ -145,10 +159,12 @@ class DepartmentService:
         *,
         institution_id: uuid.UUID,
         actor_id: uuid.UUID,
+        force: bool = False,
     ) -> None:
         department = await self.get_department(
             department_id, institution_id=institution_id
         )
+        # Academic structure is a hard dependency — never force-deletable here.
         for repo, label in (
             (self.subjects, "subjects"),
             (self.programs, "programs"),
@@ -162,4 +178,54 @@ class DepartmentService:
                 raise ConflictException(
                     f"Cannot delete a department that still has {label}"
                 )
+        # Assigned user accounts block deletion unless explicitly forced.
+        active_users = await self.users.count_in_department(
+            department_id, institution_id=institution_id, active_only=True
+        )
+        if active_users > 0 and not force:
+            raise ConflictException(
+                f"Department has {active_users} active user(s). "
+                "Reassign them or force delete to unlink."
+            )
+        if force:
+            await self.users.clear_department(
+                department_id, institution_id=institution_id
+            )
         await self.departments.soft_delete(department, deleted_by=actor_id)
+
+    async def restore_department(
+        self,
+        department_id: uuid.UUID,
+        *,
+        institution_id: uuid.UUID,
+        actor_id: uuid.UUID,
+    ) -> Department:
+        department = await self.departments.get(
+            department_id, institution_id=institution_id, include_deleted=True
+        )
+        if department is None:
+            raise NotFoundException("Department not found")
+        if department.deleted_at is None:
+            raise ConflictException("Department is not deleted")
+        department.deleted_at = None
+        department.deleted_by = None
+        department.is_active = True
+        department.updated_by = actor_id
+        await self.db.flush()
+        return await self.get_department(department.id, institution_id=institution_id)
+
+    async def set_active(
+        self,
+        department_id: uuid.UUID,
+        active: bool,
+        *,
+        institution_id: uuid.UUID,
+        actor_id: uuid.UUID,
+    ) -> Department:
+        department = await self.get_department(
+            department_id, institution_id=institution_id
+        )
+        department.is_active = active
+        department.updated_by = actor_id
+        await self.db.flush()
+        return await self.get_department(department.id, institution_id=institution_id)

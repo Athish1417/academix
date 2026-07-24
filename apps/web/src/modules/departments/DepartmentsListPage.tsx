@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
   Building2,
+  Eye,
   MoreHorizontal,
   Pencil,
   Plus,
+  Power,
+  RotateCcw,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -15,6 +18,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -24,31 +34,61 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { toast } from '@/components/ui/toaster';
 import { DepartmentFormDialog } from './DepartmentFormDialog';
-import { useDepartments, useDeleteDepartment } from './hooks';
+import { DepartmentDetailDrawer } from './DepartmentDetailDrawer';
+import {
+  useDepartments,
+  useDeleteDepartment,
+  useForceDeleteDepartment,
+  useSetDepartmentActive,
+  useRestoreDepartment,
+} from './hooks';
 import { useDebounce } from '@/hooks/useDebounce';
 import { usePermissions } from '@/hooks/usePermissions';
 import { PERMISSIONS } from '@/constants/roles';
 import { getErrorMessage } from '@/utils/guards';
 import type { Department, DepartmentListParams } from '@/types/api';
 
+type StatusFilter = 'all' | 'active' | 'inactive' | 'deleted';
+
 export function DepartmentsListPage() {
   const { has } = usePermissions();
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<string | undefined>('name');
   const [searchInput, setSearchInput] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const search = useDebounce(searchInput, 350);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Department | null>(null);
+  const [detail, setDetail] = useState<Department | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Department | null>(null);
+  const [toForceDelete, setToForceDelete] = useState<Department | null>(null);
+
+  const deletedView = statusFilter === 'deleted';
 
   const params = useMemo<DepartmentListParams>(
-    () => ({ page, page_size: 10, sort, search: search || undefined }),
-    [page, sort, search],
+    () => ({
+      page,
+      page_size: 10,
+      sort,
+      search: search || undefined,
+      is_active:
+        statusFilter === 'active'
+          ? true
+          : statusFilter === 'inactive'
+            ? false
+            : undefined,
+      deleted: deletedView || undefined,
+    }),
+    [page, sort, search, statusFilter, deletedView],
   );
 
   const { data, isLoading, isFetching } = useDepartments(params);
   const deleteMut = useDeleteDepartment();
+  const forceDeleteMut = useForceDeleteDepartment();
+  const setActive = useSetDepartmentActive();
+  const restoreMut = useRestoreDepartment();
 
   const canCreate = has(PERMISSIONS.departmentCreate);
   const canUpdate = has(PERMISSIONS.departmentUpdate);
@@ -62,13 +102,58 @@ export function DepartmentsListPage() {
     setEditing(d);
     setFormOpen(true);
   };
+  const openDetail = (d: Department) => {
+    setDetail(d);
+    setDetailOpen(true);
+  };
+
+  const toggleActive = (d: Department) => {
+    setActive.mutate(
+      { id: d.id, active: !d.is_active },
+      {
+        onSuccess: () =>
+          toast.success(d.is_active ? 'Department deactivated' : 'Department activated'),
+        onError: (err) =>
+          toast.error('Update failed', { description: getErrorMessage(err) }),
+      },
+    );
+  };
+
+  const restore = (d: Department) => {
+    restoreMut.mutate(d.id, {
+      onSuccess: () => toast.success('Department restored'),
+      onError: (err) =>
+        toast.error('Restore failed', { description: getErrorMessage(err) }),
+    });
+  };
 
   const confirmDelete = () => {
     if (!toDelete) return;
-    deleteMut.mutate(toDelete.id, {
+    const target = toDelete;
+    deleteMut.mutate(target.id, {
       onSuccess: () => {
         toast.success('Department deleted');
         setToDelete(null);
+      },
+      onError: (err) => {
+        const message = getErrorMessage(err);
+        setToDelete(null);
+        // Active users block deletion — offer a force option.
+        if (/active user/i.test(message)) {
+          setToForceDelete(target);
+        } else {
+          toast.error('Delete failed', { description: message });
+        }
+      },
+    });
+  };
+
+  const confirmForceDelete = () => {
+    if (!toForceDelete) return;
+    forceDeleteMut.mutate(toForceDelete.id, {
+      onSuccess: () => {
+        toast.success('Department deleted');
+        setToForceDelete(null);
       },
       onError: (err) =>
         toast.error('Delete failed', { description: getErrorMessage(err) }),
@@ -99,11 +184,17 @@ export function DepartmentsListPage() {
     {
       id: 'status',
       header: 'Status',
-      cell: (d) => (
-        <Badge variant={d.is_active ? 'success' : 'secondary'}>
-          {d.is_active ? 'Active' : 'Inactive'}
-        </Badge>
-      ),
+      cell: (d) =>
+        deletedView ? (
+          <Badge variant="secondary">
+            <span className="size-1.5 rounded-full bg-destructive" />
+            Deleted
+          </Badge>
+        ) : (
+          <Badge variant={d.is_active ? 'success' : 'secondary'}>
+            {d.is_active ? 'Active' : 'Inactive'}
+          </Badge>
+        ),
     },
     {
       id: 'actions',
@@ -119,19 +210,42 @@ export function DepartmentsListPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              {canUpdate && (
-                <DropdownMenuItem onSelect={() => openEdit(d)}>
-                  <Pencil />
-                  Edit
-                </DropdownMenuItem>
-              )}
-              {canDelete && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem destructive onSelect={() => setToDelete(d)}>
-                    <Trash2 />
-                    Delete
+              {deletedView ? (
+                canDelete ? (
+                  <DropdownMenuItem onSelect={() => restore(d)}>
+                    <RotateCcw />
+                    Restore department
                   </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem disabled>No actions</DropdownMenuItem>
+                )
+              ) : (
+                <>
+                  <DropdownMenuItem onSelect={() => openDetail(d)}>
+                    <Eye />
+                    View details
+                  </DropdownMenuItem>
+                  {canUpdate && (
+                    <>
+                      <DropdownMenuItem onSelect={() => openEdit(d)}>
+                        <Pencil />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => toggleActive(d)}>
+                        <Power />
+                        {d.is_active ? 'Deactivate' : 'Activate'}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  {canDelete && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem destructive onSelect={() => setToDelete(d)}>
+                        <Trash2 />
+                        Delete
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </>
               )}
             </DropdownMenuContent>
@@ -140,6 +254,8 @@ export function DepartmentsListPage() {
       ),
     },
   ];
+
+  const hasFilters = !!search || statusFilter !== 'all';
 
   return (
     <div className="space-y-6">
@@ -156,16 +272,35 @@ export function DepartmentsListPage() {
         }
       />
 
-      <div className="sm:max-w-xs">
-        <Input
-          placeholder="Search departments…"
-          leftIcon={<Search />}
-          value={searchInput}
-          onChange={(e) => {
-            setSearchInput(e.target.value);
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="sm:max-w-xs sm:flex-1">
+          <Input
+            placeholder="Search departments…"
+            leftIcon={<Search />}
+            value={searchInput}
+            onChange={(e) => {
+              setSearchInput(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+        <Select
+          value={statusFilter}
+          onValueChange={(v: StatusFilter) => {
+            setStatusFilter(v);
             setPage(1);
           }}
-        />
+        >
+          <SelectTrigger className="sm:w-44">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="inactive">Inactive</SelectItem>
+            <SelectItem value="deleted">Deleted</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       <DataTable
@@ -180,19 +315,27 @@ export function DepartmentsListPage() {
         }}
         onPageChange={setPage}
         rowKey={(d) => d.id}
-        onRowClick={canUpdate ? openEdit : undefined}
+        onRowClick={deletedView ? undefined : openDetail}
         skeletonRows={6}
         empty={
           <EmptyState
             icon={Building2}
-            title={search ? 'No matching departments' : 'No departments yet'}
+            title={
+              deletedView
+                ? 'No deleted departments'
+                : hasFilters
+                  ? 'No matching departments'
+                  : 'No departments yet'
+            }
             description={
-              search
-                ? 'Try adjusting your search.'
-                : 'Create your first department to organize academics.'
+              deletedView
+                ? 'Deleted departments will appear here and can be restored.'
+                : hasFilters
+                  ? 'Try adjusting your search or filters.'
+                  : 'Create your first department to organize academics.'
             }
             action={
-              canCreate && !search ? (
+              canCreate && !hasFilters ? (
                 <Button variant="gradient" onClick={openCreate}>
                   <Plus className="size-4" />
                   New department
@@ -208,6 +351,12 @@ export function DepartmentsListPage() {
         onOpenChange={setFormOpen}
         department={editing}
       />
+      <DepartmentDetailDrawer
+        departmentId={detail?.id ?? null}
+        fallback={detail}
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+      />
       <ConfirmDialog
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}
@@ -215,9 +364,7 @@ export function DepartmentsListPage() {
         description={
           <>
             This will remove{' '}
-            <span className="font-medium text-foreground">
-              {toDelete?.name}
-            </span>
+            <span className="font-medium text-foreground">{toDelete?.name}</span>
             . Departments with subjects, programs or teachers cannot be deleted.
           </>
         }
@@ -225,6 +372,24 @@ export function DepartmentsListPage() {
         destructive
         loading={deleteMut.isPending}
         onConfirm={confirmDelete}
+      />
+      <ConfirmDialog
+        open={!!toForceDelete}
+        onOpenChange={(o) => !o && setToForceDelete(null)}
+        title="Force delete department?"
+        description={
+          <>
+            <span className="font-medium text-foreground">
+              {toForceDelete?.name}
+            </span>{' '}
+            still has active users. Deleting will unlink those users from the
+            department. This can be restored later.
+          </>
+        }
+        confirmLabel="Force delete"
+        destructive
+        loading={forceDeleteMut.isPending}
+        onConfirm={confirmForceDelete}
       />
     </div>
   );

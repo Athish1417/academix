@@ -27,9 +27,17 @@ async def test_list_roles_has_system_roles(client: AsyncClient, auth_headers: di
     resp = await client.get("/api/v1/roles?page_size=100", headers=auth_headers)
     assert resp.status_code == 200
     names = {r["name"] for r in resp.json()["data"]}
-    # All 14 seeded roles present.
-    assert {"super_admin", "principal", "admin", "teacher", "guest"} <= names
-    assert len(names) == 14
+    # All 16 seeded roles present.
+    assert {
+        "chairman",
+        "principal",
+        "vice_principal",
+        "academic_dean",
+        "teacher",
+        "class_teacher",
+        "receptionist",
+    } <= names
+    assert len(names) == 16
 
 
 @pytest.mark.asyncio
@@ -100,7 +108,7 @@ async def test_meta_enums(client: AsyncClient, auth_headers: dict) -> None:
     resp = await client.get("/api/v1/meta/enums", headers=auth_headers)
     assert resp.status_code == 200
     data = resp.json()["data"]
-    assert len(data["roles"]) == 14
+    assert len(data["roles"]) == 16
     assert any(p["code"] == "dashboard:read" for p in data["permissions"])
 
 

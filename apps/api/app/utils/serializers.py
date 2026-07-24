@@ -25,6 +25,7 @@ from app.schemas.operations import SectionBrief
 from app.schemas.admission import AdmissionOut
 from app.schemas.course import CourseOut
 from app.schemas.department import DepartmentOut
+from app.schemas.institution import InstitutionBrief
 from app.schemas.parent import ParentOut
 from app.schemas.program import ProgramOut
 from app.schemas.role import RoleOut
@@ -35,18 +36,47 @@ from app.schemas.user import RoleBrief, UserOut
 
 
 def serialize_user(user: User) -> UserOut:
+    primary = user.primary_role
     return UserOut(
         id=user.id,
         email=user.email,
         full_name=user.full_name,
+        first_name=user.first_name,
+        last_name=user.last_name,
+        official_email=user.official_email,
+        personal_email=user.personal_email,
         phone=user.phone,
-        avatar_url=user.avatar_url,
+        employee_id=user.employee_id,
+        student_registration_number=user.student_registration_number,
+        gender=user.gender,
+        date_of_birth=user.date_of_birth,
+        address=user.address,
+        avatar_url=user.avatar_url or user.profile_photo,
+        profile_photo=user.profile_photo or user.avatar_url,
+        status=user.status,
+        email_verified=user.email_verified,
         is_active=user.is_active,
         is_super_admin=user.is_super_admin,
+        role=(
+            RoleBrief(id=primary.id, name=primary.name, label=primary.label)
+            if primary is not None
+            else None
+        ),
         roles=[
             RoleBrief(id=r.id, name=r.name, label=r.label) for r in user.roles
         ],
         permissions=user.permission_codes,
+        department_id=user.department_id,
+        department=(
+            DepartmentBrief.model_validate(user.department)
+            if user.department is not None
+            else None
+        ),
+        institution=(
+            InstitutionBrief.model_validate(user.institution)
+            if user.institution is not None
+            else None
+        ),
         last_login_at=user.last_login_at,
         created_at=user.created_at,
         updated_at=user.updated_at,

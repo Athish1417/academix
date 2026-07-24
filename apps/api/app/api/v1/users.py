@@ -24,6 +24,8 @@ async def list_users(
     params: PageParams = Depends(),
     role: Optional[str] = Query(None, description="Filter by role name"),
     is_active: Optional[bool] = Query(None),
+    department_id: Optional[uuid.UUID] = Query(None, description="Filter by department"),
+    deleted: bool = Query(False, description="List soft-deleted users only"),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("user:read")),
 ) -> dict:
@@ -32,6 +34,8 @@ async def list_users(
         params=params,
         role=role,
         is_active=is_active,
+        department_id=department_id,
+        deleted_only=deleted,
     )
     return {
         "data": [serialize_user(u) for u in users],
@@ -109,3 +113,47 @@ async def delete_user(
         actor_id=current_user.id,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{user_id}/restore", response_model=DataResponse[UserOut])
+async def restore_user(
+    user_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("user:delete")),
+) -> dict:
+    user = await UserService(db).restore_user(
+        user_id,
+        institution_id=current_user.institution_id,
+        actor_id=current_user.id,
+    )
+    return {"data": serialize_user(user)}
+
+
+@router.post("/{user_id}/activate", response_model=DataResponse[UserOut])
+async def activate_user(
+    user_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("user:update")),
+) -> dict:
+    user = await UserService(db).set_active(
+        user_id,
+        True,
+        institution_id=current_user.institution_id,
+        actor_id=current_user.id,
+    )
+    return {"data": serialize_user(user)}
+
+
+@router.post("/{user_id}/deactivate", response_model=DataResponse[UserOut])
+async def deactivate_user(
+    user_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("user:update")),
+) -> dict:
+    user = await UserService(db).set_active(
+        user_id,
+        False,
+        institution_id=current_user.institution_id,
+        actor_id=current_user.id,
+    )
+    return {"data": serialize_user(user)}

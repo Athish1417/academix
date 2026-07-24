@@ -1,11 +1,17 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
+  Building2,
   CalendarDays,
+  Cake,
   Clock,
+  IdCard,
   Mail,
+  MapPin,
+  Network,
   Phone,
   ShieldCheck,
   KeyRound,
+  UserRound,
 } from 'lucide-react';
 import { DrawerContent } from '@/components/ui/drawer';
 import { UserAvatar } from '@/components/ui/avatar';
@@ -13,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useUser } from './hooks';
+import { humanizeEnum } from '@/modules/academics/form-kit';
 import { formatDate, formatRelativeTime } from '@/utils/format';
 import { resourceLabel } from '@/constants/roles';
 import type { User } from '@/types/api';
@@ -79,7 +86,7 @@ export function UserDetailDrawer({
                     {user.is_super_admin && (
                       <Badge variant="info">
                         <ShieldCheck />
-                        Super admin
+                        Full Access
                       </Badge>
                     )}
                   </div>
@@ -96,6 +103,44 @@ export function UserDetailDrawer({
                   label="Phone"
                   value={user.phone ?? '—'}
                 />
+                <InfoRow
+                  icon={Building2}
+                  label="Institution"
+                  value={user.institution?.name ?? '—'}
+                />
+                <InfoRow
+                  icon={Network}
+                  label="Department"
+                  value={user.department?.name ?? '—'}
+                />
+                {(user.employee_id || user.student_registration_number) && (
+                  <InfoRow
+                    icon={IdCard}
+                    label={user.employee_id ? 'Employee ID' : 'Registration No.'}
+                    value={
+                      user.employee_id ??
+                      user.student_registration_number ??
+                      '—'
+                    }
+                  />
+                )}
+                {user.gender && (
+                  <InfoRow
+                    icon={UserRound}
+                    label="Gender"
+                    value={humanizeEnum(user.gender)}
+                  />
+                )}
+                {user.date_of_birth && (
+                  <InfoRow
+                    icon={Cake}
+                    label="Date of birth"
+                    value={formatDate(user.date_of_birth)}
+                  />
+                )}
+                {user.address && (
+                  <InfoRow icon={MapPin} label="Address" value={user.address} />
+                )}
                 <InfoRow
                   icon={Clock}
                   label="Last login"

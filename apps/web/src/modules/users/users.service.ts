@@ -16,6 +16,8 @@ function toQuery(params: UserListParams): Record<string, unknown> {
   if (params.search) q.search = params.search;
   if (params.role) q.role = params.role;
   if (typeof params.is_active === 'boolean') q.is_active = params.is_active;
+  if (params.department_id) q.department_id = params.department_id;
+  if (params.deleted) q.deleted = true;
   return q;
 }
 
@@ -37,5 +39,14 @@ export const usersService = {
   },
   remove(id: string): Promise<void> {
     return deleteVoid(`/users/${id}`);
+  },
+  activate(id: string): Promise<User> {
+    return postOne<User>(`/users/${id}/activate`);
+  },
+  deactivate(id: string): Promise<User> {
+    return postOne<User>(`/users/${id}/deactivate`);
+  },
+  restore(id: string): Promise<User> {
+    return postOne<User>(`/users/${id}/restore`);
   },
 };

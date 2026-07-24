@@ -92,7 +92,7 @@ export function Navbar() {
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>Account</DropdownMenuLabel>
-            <DropdownMenuItem disabled>
+            <DropdownMenuItem onSelect={() => navigate(PATHS.profile)}>
               <UserRound />
               Profile
             </DropdownMenuItem>

@@ -209,7 +209,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=15
 REFRESH_TOKEN_EXPIRE_DAYS=7
 ```
 
-**Seeded super admin (development):** `super_admin@academix.dev` / `Academix@123`
+**Seeded chairman / super admin (development):** `chairman@academix.dev` / `Academix@123`
 
 ### Frontend (`apps/web`)
 

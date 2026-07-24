@@ -4,6 +4,7 @@ export const PATHS = {
   dashboard: '/',
   users: '/users',
   roles: '/roles',
+  profile: '/profile',
   settings: '/settings',
   // Phase 2 — Academics
   students: '/students',

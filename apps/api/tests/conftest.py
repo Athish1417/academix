@@ -136,7 +136,7 @@ async def base_academics(client: AsyncClient, auth_headers: dict) -> dict:
         return resp.json()["data"]
 
     dept = await _create(
-        "/api/v1/departments", {"name": "Science", "code": f"SCI{suffix}"}
+        "/api/v1/departments", {"name": f"Science {suffix}", "code": f"SCI{suffix}"}
     )
     program = await _create(
         "/api/v1/programs",

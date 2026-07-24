@@ -4,8 +4,10 @@ Creates (or updates in place, without duplicating):
   * all tables (dev convenience; use Alembic for real migrations)
   * the Phase-1 permission catalog
   * the demo institution "Academix Demo School"
-  * the 14 system roles with their Phase-1 permissions
-  * the seeded super admin (super_admin@academix.dev / Academix@123)
+  * the 16 system roles with their Phase-1 permissions
+  * the seeded chairman / super admin (chairman@academix.dev / Academix@123)
+  * demo logins for principal / teacher / student / parent, all in the demo
+    institution (each <role>@academix.dev / Academix@123)
 
 Run:  python -m app.database.seed
 """
@@ -127,53 +129,68 @@ for _resource, _plural in _PHASE4_RESOURCES:
         PERMISSION_CATALOG.append((_resource, _action, f"{_verb} {_plural}"))
 
 # --------------------------------------------------------------------------- #
-# 14 system roles: name -> (label, description, [permission codes])
-# super_admin bypasses checks (is_super_admin) so it needs no explicit perms.
+# 16 system roles: name -> (label, description, [permission codes])
+# chairman bypasses checks (is_super_admin) so it needs no explicit perms.
 # --------------------------------------------------------------------------- #
 ROLES: dict[str, tuple[str, str, list[str]]] = {
-    "super_admin": ("Super Admin", "Full system access", []),
+    "chairman": ("Chairman", "Governing head with full system access", []),
     "principal": (
         "Principal",
-        "School principal",
+        "Institution principal",
         ["dashboard:read", "user:read", "role:read", "setting:read", "audit:read"],
     ),
     "vice_principal": (
         "Vice Principal",
-        "Assistant principal",
-        ["dashboard:read", "user:read", "role:read"],
+        "Deputy principal supporting institution operations",
+        ["dashboard:read", "user:read", "role:read", "setting:read", "audit:read"],
     ),
-    "admin": (
-        "Admin",
-        "Administrative staff",
+    "academic_dean": (
+        "Academic Dean",
+        "Senior academic administrator",
         [
             "dashboard:read",
             "user:read",
-            "user:create",
-            "user:update",
-            "user:delete",
             "role:read",
             "setting:read",
-            "setting:update",
+            "audit:read",
         ],
     ),
+    "hod": (
+        "HOD",
+        "Head of department",
+        ["dashboard:read", "user:read"],
+    ),
     "teacher": ("Teacher", "Teaching staff", ["dashboard:read"]),
+    "class_teacher": (
+        "Class Teacher",
+        "Teacher responsible for a class/section",
+        ["dashboard:read"],
+    ),
     "student": ("Student", "Enrolled student", ["dashboard:read"]),
     "parent": ("Parent", "Student guardian", ["dashboard:read"]),
     "accountant": ("Accountant", "Finance staff", ["dashboard:read"]),
-    "receptionist": (
-        "Receptionist",
-        "Front desk staff",
-        ["dashboard:read", "user:read"],
-    ),
-    "hr": ("HR", "Human resources", ["dashboard:read", "user:read"]),
     "librarian": ("Librarian", "Library staff", ["dashboard:read"]),
+    "hostel_warden": ("Hostel Warden", "Hostel management", ["dashboard:read"]),
     "transport_manager": (
         "Transport Manager",
         "Transport operations",
         ["dashboard:read"],
     ),
-    "hostel_warden": ("Hostel Warden", "Hostel management", ["dashboard:read"]),
-    "guest": ("Guest", "Limited guest access", []),
+    "inventory_manager": (
+        "Inventory Manager",
+        "Assets & inventory management",
+        ["dashboard:read"],
+    ),
+    "admission_officer": (
+        "Admission Officer",
+        "Admissions & student intake",
+        ["dashboard:read"],
+    ),
+    "receptionist": (
+        "Receptionist",
+        "Front desk staff",
+        ["dashboard:read", "user:read"],
+    ),
 }
 
 # --------------------------------------------------------------------------- #
@@ -193,10 +210,29 @@ def _grant_role(name: str, codes: list[str]) -> None:
 
 _grant_role("principal", _ACADEMIC_READ)
 _grant_role("vice_principal", _ACADEMIC_READ)
-_grant_role("admin", _ACADEMIC_FULL)
+_grant_role("academic_dean", _ACADEMIC_FULL)
+_grant_role("hod", _ACADEMIC_READ)
 _grant_role(
     "teacher",
     ["student:read", "course:read", "subject:read", "department:read", "program:read"],
+)
+# Class teacher = teacher academics baseline (extended with operations below).
+_grant_role(
+    "class_teacher",
+    ["student:read", "course:read", "subject:read", "department:read", "program:read"],
+)
+_grant_role(
+    "admission_officer",
+    [
+        "admission:read",
+        "admission:create",
+        "admission:update",
+        "admission:delete",
+        "student:read",
+        "student:create",
+        "parent:read",
+        "parent:create",
+    ],
 )
 _grant_role(
     "receptionist",
@@ -220,23 +256,24 @@ _OPERATIONS_FULL: list[str] = [
 
 _grant_role("principal", _OPERATIONS_READ)
 _grant_role("vice_principal", _OPERATIONS_READ)
-_grant_role("admin", _OPERATIONS_FULL)
-_grant_role(
-    "teacher",
-    [
-        "attendance:read",
-        "attendance:create",
-        "attendance:update",
-        "mark:read",
-        "mark:create",
-        "mark:update",
-        "timetable:read",
-        "exam:read",
-        "section:read",
-        "room:read",
-        "calendar:read",
-    ],
-)
+_grant_role("academic_dean", _OPERATIONS_FULL)
+_grant_role("hod", _OPERATIONS_READ)
+_TEACHER_OPERATIONS: list[str] = [
+    "attendance:read",
+    "attendance:create",
+    "attendance:update",
+    "mark:read",
+    "mark:create",
+    "mark:update",
+    "timetable:read",
+    "exam:read",
+    "section:read",
+    "room:read",
+    "calendar:read",
+]
+_grant_role("teacher", _TEACHER_OPERATIONS)
+# Class teacher additionally owns their section's attendance/marks (same verbs).
+_grant_role("class_teacher", _TEACHER_OPERATIONS)
 _grant_role("receptionist", ["calendar:read", "timetable:read"])
 
 # --------------------------------------------------------------------------- #
@@ -256,10 +293,10 @@ _FEE_RESOURCES = ["feecategory", "feestructure", "concession", "feeassignment", 
 _LIBRARY_RESOURCES = ["bookcategory", "author", "publisher", "book", "bookissue"]
 _HOSTEL_RESOURCES = ["hostelbuilding", "hostelroom", "hostelallocation"]
 _TRANSPORT_RESOURCES = ["vehicle", "driver", "route", "transportassignment"]
+_INVENTORY_RESOURCES = ["assetcategory", "vendor", "asset", "assetallocation", "assetmaintenance"]
 
 _grant_role("principal", _PHASE4_READ)
-_grant_role("vice_principal", _PHASE4_READ)
-_grant_role("admin", _PHASE4_FULL)
+_grant_role("academic_dean", _PHASE4_READ)
 _grant_role("accountant", _full(_FEE_RESOURCES))
 _grant_role("librarian", _full(_LIBRARY_RESOURCES))
 _grant_role(
@@ -269,6 +306,7 @@ _grant_role(
     "transport_manager",
     _full(_TRANSPORT_RESOURCES) + ["feeassignment:read", "payment:read"],
 )
+_grant_role("inventory_manager", _full(_INVENTORY_RESOURCES))
 
 
 async def _seed_permissions(db: AsyncSession) -> dict[str, Permission]:
@@ -299,10 +337,16 @@ async def _seed_institution(db: AsyncSession) -> Institution:
             name=settings.SEED_INSTITUTION_NAME,
             slug="academix-demo",
             code="DEMO",
-            email="info@academix.dev",
         )
         db.add(inst)
-        await db.flush()
+    # Refresh institution profile fields (idempotent).
+    inst.email = "info@academix.dev"
+    inst.official_email = "office@academix.dev"
+    inst.phone = "+1-555-0100"
+    inst.website = "https://academix.dev"
+    inst.address = "1 Campus Drive, Demo City"
+    inst.status = "active"
+    await db.flush()
     return inst
 
 
@@ -355,24 +399,82 @@ async def _seed_super_admin(
             )
         )
     ).scalar_one_or_none()
+    chairman_role = roles["chairman"]
     if user is None:
         user = User(
             email=settings.SEED_SUPERADMIN_EMAIL,
-            full_name="Super Admin",
+            full_name="School Chairman",
+            first_name="School",
+            last_name="Chairman",
             hashed_password=hash_password(settings.SEED_SUPERADMIN_PASSWORD),
-            is_super_admin=True,
-            is_active=True,
             institution_id=institution.id,
         )
-        user.roles = [roles["super_admin"]]
+        user.roles = [chairman_role]
         db.add(user)
     else:
-        user.is_super_admin = True
-        user.is_active = True
+        user.first_name = user.first_name or "School"
+        user.last_name = user.last_name or "Chairman"
         if not user.roles:
-            user.roles = [roles["super_admin"]]
+            user.roles = [chairman_role]
+    # Idempotent profile refresh.
+    user.is_super_admin = True
+    user.is_active = True
+    user.status = "active"
+    user.email_verified = True
+    user.official_email = settings.SEED_SUPERADMIN_EMAIL
+    user.employee_id = "EMP-0001"
+    user.role_id = chairman_role.id
     await db.flush()
     return user
+
+
+# --------------------------------------------------------------------------- #
+# Demo users for the five headline roles, all in the demo institution.
+# (login, first, last, role, employee_id, student_registration_number)
+# --------------------------------------------------------------------------- #
+_DEMO_USERS: list[tuple[str, str, str, str, str | None, str | None]] = [
+    ("principal@academix.dev", "Priya", "Nair", "principal", "EMP-1001", None),
+    ("teacher@academix.dev", "Tanvi", "Rao", "teacher", "EMP-2001", None),
+    ("student@academix.dev", "Sam", "Verma", "student", None, "REG-3001"),
+    ("parent@academix.dev", "Pooja", "Verma", "parent", None, None),
+]
+
+
+async def _seed_demo_users(
+    db: AsyncSession, institution: Institution, roles: dict[str, Role]
+) -> None:
+    """Upsert one demo login per headline role, all linked to the institution."""
+    for email, first, last, role_name, emp_id, reg_no in _DEMO_USERS:
+        role = roles.get(role_name)
+        if role is None:
+            continue
+        user = (
+            await db.execute(
+                select(User).where(
+                    User.institution_id == institution.id, User.email == email
+                )
+            )
+        ).scalar_one_or_none()
+        if user is None:
+            user = User(
+                email=email,
+                hashed_password=hash_password(settings.SEED_DEMO_PASSWORD),
+                institution_id=institution.id,
+            )
+            db.add(user)
+        user.first_name = first
+        user.last_name = last
+        user.full_name = f"{first} {last}"
+        user.official_email = email
+        user.employee_id = emp_id
+        user.student_registration_number = reg_no
+        user.status = "active"
+        user.is_active = True
+        user.email_verified = True
+        user.is_super_admin = False
+        user.roles = [role]
+        user.role_id = role.id
+    await db.flush()
 
 
 async def create_all_tables() -> None:
@@ -388,6 +490,7 @@ async def run_seed(create_tables: bool = True) -> None:
         institution = await _seed_institution(db)
         roles = await _seed_roles(db, institution, perms)
         await _seed_super_admin(db, institution, roles)
+        await _seed_demo_users(db, institution, roles)
         await db.commit()
     logger.info(
         "Seed complete: %d permissions, %d roles, institution=%r, super admin=%r",

@@ -10,20 +10,22 @@ export interface RoleMeta {
 }
 
 export const SYSTEM_ROLES: RoleMeta[] = [
-  { name: 'super_admin', label: 'Super Admin', accent: 'indigo' },
+  { name: 'chairman', label: 'Chairman', accent: 'indigo' },
   { name: 'principal', label: 'Principal', accent: 'purple' },
   { name: 'vice_principal', label: 'Vice Principal', accent: 'purple' },
-  { name: 'admin', label: 'Admin', accent: 'indigo' },
+  { name: 'academic_dean', label: 'Academic Dean', accent: 'purple' },
+  { name: 'hod', label: 'HOD', accent: 'purple' },
   { name: 'teacher', label: 'Teacher', accent: 'blue' },
+  { name: 'class_teacher', label: 'Class Teacher', accent: 'blue' },
   { name: 'student', label: 'Student', accent: 'green' },
   { name: 'parent', label: 'Parent', accent: 'green' },
   { name: 'accountant', label: 'Accountant', accent: 'orange' },
-  { name: 'receptionist', label: 'Receptionist', accent: 'blue' },
-  { name: 'hr', label: 'HR', accent: 'orange' },
   { name: 'librarian', label: 'Librarian', accent: 'slate' },
-  { name: 'transport_manager', label: 'Transport Manager', accent: 'slate' },
   { name: 'hostel_warden', label: 'Hostel Warden', accent: 'slate' },
-  { name: 'guest', label: 'Guest', accent: 'slate' },
+  { name: 'transport_manager', label: 'Transport Manager', accent: 'slate' },
+  { name: 'inventory_manager', label: 'Inventory Manager', accent: 'orange' },
+  { name: 'admission_officer', label: 'Admission Officer', accent: 'blue' },
+  { name: 'receptionist', label: 'Receptionist', accent: 'blue' },
 ];
 
 /** Permission codes referenced by the UI (docs/RBAC.md Phase 1 catalog). */

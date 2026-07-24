@@ -47,7 +47,7 @@ VITE_API_URL=/api/v1
 ## Dev seed login
 
 ```
-super_admin@academix.dev  ·  Academix@123
+chairman@academix.dev  ·  Academix@123
 ```
 
 ## Auth flow

@@ -17,7 +17,17 @@ vi.mock('@/modules/academics/lookups', () => ({
   useTeacherOptions: () => ({ data: [] }),
 }));
 
-import { DepartmentFormDialog } from './DepartmentFormDialog';
+import { DepartmentFormDialog, suggestCode } from './DepartmentFormDialog';
+
+describe('suggestCode', () => {
+  it('derives a code suggestion from a department name', () => {
+    expect(suggestCode('Computer Science')).toBe('CS');
+    expect(suggestCode('Artificial Intelligence')).toBe('AI');
+    expect(suggestCode('Mathematics')).toBe('MATH');
+    expect(suggestCode('School of the Arts')).toBe('SA');
+    expect(suggestCode('')).toBe('');
+  });
+});
 
 describe('DepartmentFormDialog', () => {
   beforeEach(() => {
@@ -40,20 +50,24 @@ describe('DepartmentFormDialog', () => {
     expect(mocks.createMutate).not.toHaveBeenCalled();
   });
 
-  it('submits the create mutation with valid values', async () => {
+  it('auto-suggests the code from the name and submits it', async () => {
     const user = userEvent.setup();
     renderWithProviders(
       <DepartmentFormDialog open onOpenChange={() => {}} department={null} />,
     );
 
-    await user.type(screen.getByLabelText(/name/i), 'Science');
-    await user.type(screen.getByLabelText(/code/i), 'SCI');
+    await user.type(screen.getByLabelText(/name/i), 'Artificial Intelligence');
+    // Code was auto-filled from the name.
+    await waitFor(() =>
+      expect(screen.getByLabelText(/code/i)).toHaveValue('AI'),
+    );
+
     await user.click(
       screen.getByRole('button', { name: /create department/i }),
     );
 
     await waitFor(() => expect(mocks.createMutate).toHaveBeenCalledTimes(1));
     const [body] = mocks.createMutate.mock.calls[0];
-    expect(body).toMatchObject({ name: 'Science', code: 'SCI' });
+    expect(body).toMatchObject({ name: 'Artificial Intelligence', code: 'AI' });
   });
 });

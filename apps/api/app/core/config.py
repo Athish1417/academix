@@ -33,10 +33,18 @@ class Settings(BaseSettings):
     # CORS (comma-separated string in env)
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
 
-    # Seed super admin (dev)
+    # Email OTP (future second factor) — NOT yet implemented. When True, the
+    # login flow's OTP integration point (see AuthService) will require a
+    # verified one-time code. Ships disabled so email/password login is unchanged.
+    OTP_ENABLED: bool = False
+    OTP_CODE_LENGTH: int = 6
+    OTP_EXPIRY_SECONDS: int = 300
+
+    # Seed super admin + demo users (dev)
     SEED_INSTITUTION_NAME: str = "Academix Demo School"
-    SEED_SUPERADMIN_EMAIL: str = "super_admin@academix.dev"
+    SEED_SUPERADMIN_EMAIL: str = "chairman@academix.dev"
     SEED_SUPERADMIN_PASSWORD: str = "Academix@123"
+    SEED_DEMO_PASSWORD: str = "Academix@123"
 
     @property
     def cors_origins_list(self) -> list[str]:

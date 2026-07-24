@@ -44,14 +44,39 @@ class AuthService:
         # Constant-ish response: same error whether user missing or bad password.
         if user is None or not verify_password(password, user.hashed_password):
             raise UnauthorizedException("Invalid email or password")
-        if not user.is_active:
+        if not user.is_active or user.status != "active":
             raise UnauthorizedException("Account is inactive")
+
+        # --------------------------------------------------------------- #
+        # Email OTP integration point (future second factor).
+        #
+        # OTP is intentionally NOT implemented yet. When `settings.OTP_ENABLED`
+        # is turned on, this is the single place the flow branches: instead of
+        # issuing tokens here, `login()` will return an "OTP required" challenge
+        # and a new `verify_otp(email, code)` method (backed by an OtpService)
+        # will complete the exchange below. Password verification above stays
+        # exactly as-is; only the post-verification step changes.
+        # --------------------------------------------------------------- #
+        await self._require_second_factor(user)
 
         user.last_login_at = datetime.now(timezone.utc)
         await self.db.flush()
 
         refresh_token = await issue_refresh_token(self.db, user.id)
         return await self._build_token_response(user, refresh_token)
+
+    async def _require_second_factor(self, user: User) -> None:
+        """Hook for a future Email OTP second factor.
+
+        No-op while `settings.OTP_ENABLED` is False (the current default), so
+        email/password login is unchanged. Plug the OTP challenge/verification
+        in here (or short-circuit `login()`) when the feature is built.
+        """
+        if not settings.OTP_ENABLED:
+            return
+        # OTP not implemented yet — fail closed rather than silently skipping
+        # the second factor if the flag is ever enabled prematurely.
+        raise UnauthorizedException("Email OTP is enabled but not yet implemented")
 
     async def refresh(self, refresh_token: str) -> TokenOut:
         user_id, new_refresh = await rotate_refresh_token(self.db, refresh_token)

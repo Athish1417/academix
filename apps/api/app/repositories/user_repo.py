@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from typing import Optional, Sequence
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 
 from app.models.associations import user_roles
 from app.models.role import Role
@@ -22,14 +22,21 @@ class UserRepository(BaseRepository[User]):
         search: Optional[str] = None,
         is_active: Optional[bool] = None,
         role_name: Optional[str] = None,
+        department_id: Optional[uuid.UUID] = None,
+        deleted_only: bool = False,
         sort: Optional[str] = None,
         offset: int = 0,
         limit: int = 20,
     ) -> tuple[Sequence[User], int]:
-        stmt = select(User).where(
-            User.institution_id == institution_id,
-            User.deleted_at.is_(None),
-        )
+        stmt = select(User).where(User.institution_id == institution_id)
+        # `deleted_only` surfaces soft-deleted accounts (for restore); the
+        # default keeps the existing behaviour of hiding them.
+        if deleted_only:
+            stmt = stmt.where(User.deleted_at.is_not(None))
+        else:
+            stmt = stmt.where(User.deleted_at.is_(None))
+        if department_id is not None:
+            stmt = stmt.where(User.department_id == department_id)
         if is_active is not None:
             stmt = stmt.where(User.is_active.is_(is_active))
         if search:
@@ -82,6 +89,37 @@ class UserRepository(BaseRepository[User]):
             User.deleted_at.is_(None),
         )
         return int((await self.db.execute(stmt)).scalar_one())
+
+    async def count_in_department(
+        self,
+        department_id: uuid.UUID,
+        *,
+        institution_id: uuid.UUID,
+        active_only: bool = False,
+    ) -> int:
+        """Count (optionally only active) non-deleted users in a department."""
+        stmt = select(func.count()).select_from(User).where(
+            User.institution_id == institution_id,
+            User.department_id == department_id,
+            User.deleted_at.is_(None),
+        )
+        if active_only:
+            stmt = stmt.where(User.is_active.is_(True))
+        return int((await self.db.execute(stmt)).scalar_one())
+
+    async def clear_department(
+        self, department_id: uuid.UUID, *, institution_id: uuid.UUID
+    ) -> None:
+        """Unlink every user from a department (used when force-deleting it)."""
+        await self.db.execute(
+            update(User)
+            .where(
+                User.institution_id == institution_id,
+                User.department_id == department_id,
+            )
+            .values(department_id=None)
+        )
+        await self.db.flush()
 
     async def count_users_for_role(self, role_id: uuid.UUID) -> int:
         stmt = (

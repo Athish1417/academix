@@ -54,11 +54,14 @@ Response 200:
     "refresh_token": "jwt...",
     "token_type": "bearer",
     "expires_in": 900,
-    "user": { /* User object, see below */ }
+    "user": { /* User object — embeds role, roles, permissions, institution */ }
   }
 }
 ```
-401 on bad credentials or inactive user.
+401 on bad credentials or inactive/suspended user. The `user` object carries the
+authenticated **User**, their primary **role** (+ full `roles`), effective
+**permissions**, and the **institution** they belong to. Email/password only —
+Email OTP is a documented future step (see `docs/AUTHENTICATION.md`), not yet live.
 
 ### POST `/auth/refresh`
 Request: `{ "refresh_token": string }`
@@ -70,6 +73,16 @@ Request: `{ "refresh_token": string }` — revokes the refresh token. Response 2
 ### GET `/auth/me`  (auth required)
 Response 200: `{ "data": { /* User object incl. roles + permissions */ } }`
 
+### GET `/profile`  (auth required)
+Self-service. Response 200: `{ "data": User }` for the authenticated user (no id
+param — inherently institution-isolated).
+
+### PATCH `/profile`  (auth required)
+Self-service edit of **personal info only**: `first_name`, `last_name`,
+`full_name`, `phone`, `personal_email`, `gender`, `date_of_birth`, `address`,
+`profile_photo`. Cannot change email, role, status, department, or institution
+(no self-escalation). Response 200: `{ "data": User }`.
+
 ---
 
 ## Users  (permission-gated)
@@ -79,31 +92,58 @@ List with filters: `role`, `is_active`, `search` (name/email).
 Returns paginated `User` collection.
 
 ### POST `/users` — `user:create`
-Request:
+Request (`full_name` optional — derived from `first_name`+`last_name` when omitted):
 ```json
 {
   "email": "jane@school.edu",
   "full_name": "Jane Doe",
+  "first_name": "Jane?",
+  "last_name": "Doe?",
   "password": "string (min 8)",
   "phone": "string?",
+  "official_email": "string?",
+  "personal_email": "string?",
+  "employee_id": "string?",
+  "student_registration_number": "string?",
+  "gender": "male | female | other?",
+  "date_of_birth": "YYYY-MM-DD?",
+  "address": "string?",
+  "profile_photo": "string?",
+  "status": "active | inactive | suspended (default active)",
   "role_ids": ["uuid", ...],
+  "department_id": "uuid?",
   "is_active": true
 }
 ```
-Response 201: `{ "data": User }`. 409 if email exists in tenant.
+Response 201: `{ "data": User }`. 409 if email exists in tenant. 422 if
+`department_id` is not a department in the caller's institution. `official_email`
+defaults to `email`; the first `role_id` becomes the user's primary `role`.
 
 ### GET `/users/{id}` — `user:read`
 Response 200: `{ "data": User }`. 404 if not found.
 
 ### PATCH `/users/{id}` — `user:update`
-Request (all optional): `full_name`, `phone`, `is_active`, `role_ids`.
-Response 200: `{ "data": User }`.
+Request (all optional): `full_name`, `first_name`, `last_name`, `phone`,
+`official_email`, `personal_email`, `employee_id`, `student_registration_number`,
+`profile_photo`, `status`, `is_active`, `role_ids`. `status` and `is_active` are
+kept coherent (setting one adjusts the other). Response 200: `{ "data": User }`.
 
 ### POST `/users/{id}/reset-password` — `user:update`
 Request: `{ "new_password": "string (min 8)" }`. Response 204.
 
 ### DELETE `/users/{id}` — `user:delete`
-Soft delete. Response 204. Cannot delete self or last super admin (409).
+Soft delete (sets `deleted_at`). Response 204. Cannot delete self or last super admin (409).
+
+### POST `/users/{id}/restore` — `user:delete`
+Reverses a soft delete (clears `deleted_at`, reactivates). Response 200 `{ "data": User }`.
+409 if the user is not deleted.
+
+### POST `/users/{id}/activate` — `user:update`
+Sets `status=active`, `is_active=true`. Response 200 `{ "data": User }`.
+
+### POST `/users/{id}/deactivate` — `user:update`
+Sets `status=inactive`, `is_active=false` (a deactivated user cannot log in).
+Response 200 `{ "data": User }`. 409 if deactivating your own account.
 
 ### User object
 ```json
@@ -111,17 +151,36 @@ Soft delete. Response 204. Cannot delete self or last super admin (409).
   "id": "uuid",
   "email": "jane@school.edu",
   "full_name": "Jane Doe",
+  "first_name": "Jane",
+  "last_name": "Doe",
+  "official_email": "jane@school.edu",
+  "personal_email": null,
   "phone": "+1...",
+  "employee_id": "EMP-1001",
+  "student_registration_number": null,
+  "gender": "female",
+  "date_of_birth": "1990-05-04",
+  "address": "12 Oak Street",
   "avatar_url": null,
+  "profile_photo": null,
+  "status": "active",
+  "email_verified": true,
   "is_active": true,
   "is_super_admin": false,
+  "role": { "id": "uuid", "name": "teacher", "label": "Teacher" },
   "roles": [ { "id": "uuid", "name": "teacher", "label": "Teacher" } ],
   "permissions": ["student:read", "attendance:mark", ...],
+  "department_id": null,
+  "department": { "id": "uuid", "name": "Science", "code": "SCI" },
+  "institution": { "id": "uuid", "name": "Academix Demo School", "code": "DEMO", "logo": null },
   "last_login_at": "2026-07-15T10:00:00Z",
   "created_at": "...",
   "updated_at": "..."
 }
 ```
+`role` is the primary (single) role; `roles` is the full RBAC set. `avatar_url`
+mirrors `profile_photo` for backward compatibility. `last_login_at` is the
+"last login" timestamp. Every user always has a non-null `institution`.
 
 ---
 
